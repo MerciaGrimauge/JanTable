@@ -32,7 +32,7 @@ namespace JanTable.EditorTools
 {
     /// <summary>
     /// 卓のテスト（-batchmode -executeMethod JanTable.EditorTools.JtTableTest.Run -buildOut &lt;結果&gt;。-nographics なしで回す）。JtSceneBuild.Build の後に回す。
-    /// 人だけの卓で、1 つのエディタ（1 人）では対局を始められないので、次の 3 つを確かめる。
+    /// 4 人がそろわないと始まらない卓なので、1 つのエディタ（1 人）では対局を始められない。そこで次の 3 つを確かめる。
     ///   1. シーンの部品: UdonSharpBehaviour の種類が卓の部品だけで、卓の部品の参照（UnityEngine.Object の public のフィールド）に null が無い。
     ///   2. 進行: シーンの MjGame（UdonSharp の C# の proxy）を、4 席とも GetOptions から乱数で選ぶ打ち手で -tblGames 半荘（既定 20）終局まで回す。
     ///      例外・停滞が無く、終局の点の合計が 100000 であること。

@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// 同期（Scripts/Net）の模擬。4 席とも人が打つ卓を、複数のクライアントで同期する。
+// 同期（Scripts/Net）の模擬。4 席の卓を、複数のクライアントで同期する。
 //   dotnet run -c Release -- [場面の名前 ...]（省略で全部）
 // 場面:
 //   a     4 人が座って始め、各人が操作して終局まで。全クライアント（見るだけの 1 人を含む）の rec・点・イベントが一致する
@@ -157,7 +157,7 @@ static class Program
         var cl = new List<NetSimClient>();
         // 0 番目が最初の人（進行役）。ownerSeated なら席 0 に座る。座る人の後に見るだけの人を 1 人置く
         int seatNo = 0;
-        int total = sc.ownerSeated ? sc.seated + 1 : sc.seated + 1;
+        int total = sc.seated + 1;
         for (int i = 0; i < total; i++)
         {
             var c = w.Join();

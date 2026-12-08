@@ -24,7 +24,7 @@ namespace JanTable
 {
     /// <summary>
     /// 対局（東風戦・半荘戦・一荘戦）を最初から最後まで回す状態機械。Unity の API は使わない（純粋な計算）。
-    /// ルールの判定は Scripts/Rules（MjWall・MjAgari・MjYaku・MjCalls）を呼ぶ。4 席とも人が打つ。
+    /// ルールの判定は Scripts/Rules（MjWall・MjAgari・MjYaku・MjCalls）を呼ぶ。
     /// 進め方: StartGame → 毎フレーム Tick()。各席の手番・応答は SubmitAction を待つ。
     /// 同じ種と同じ「操作の列」なら、同じ進行になる（乱数は MjWall の自前の xorshift だけ）。
     /// 使い方は Scripts/Game/README.md。
@@ -89,7 +89,7 @@ namespace JanTable
         public const int E_Yaku = 10;       // seat a=役の番号(MjYaku.Y_*) b=翻（ドラ・赤・裏も 1 行ずつ）
         public const int E_Exhaustive = 11; // a=テンパイの席のビット（1<<席）
         public const int E_Abort = 12;      // seat=宣言者 a=1 九種九牌
-        public const int E_Score = 13;      // seat a=増減 b=後の点 c=理由(1 和了 2 テンパイ料 3 リーチ 4 終局の供託)
+        public const int E_Score = 13;      // seat a=増減 b=後の点 c=理由(1 和了 2 テンパイ料 3 リーチ 4 終局の供託 5 流し満貫)
         public const int E_RoundEnd = 14;   // seat=親 a=1 なら連荘 b=次の局の番号 c=次の本場
         public const int E_GameEnd = 15;    // a=理由(0 南 4 局の終わり 1 トビ 2 オーラスの和了止め 3 人が居なくなった打ち切り End_NoPlayer)
         public const int E_Rank = 16;       // seat a=順位(0 が 1 位) b=最終の点
@@ -369,7 +369,7 @@ namespace JanTable
 
         /// <summary>最後の局の番号: 3 東風戦（東 4 局）・7 半荘（南 4 局）・15 一荘戦（北 4 局）。StartGame の前に入れる。</summary>
         [System.NonSerialized] public int lastRound = LastRoundIndex;
-        /// <summary>トビ無し（初心者卓とは別に、.NET の対局のツールなどで使う）。</summary>
+        /// <summary>トビ無し（初心者卓のほかの扱いは変えずに、トビ無しだけを入れたいときに使う）。</summary>
         [System.NonSerialized] public bool noTobi;
 
         public const int Len_Hanchan = 0, Len_Tonpu = 1, Len_Iichan = 2;

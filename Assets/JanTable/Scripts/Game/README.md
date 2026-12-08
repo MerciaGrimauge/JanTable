@@ -1,6 +1,6 @@
 # Scripts/Game（局の進行）
 
-`MjGame`（UdonSharpBehaviour、`namespace JanTable`、同期なし）1 つで、半荘（東南戦）を最初から最後まで回す。4 席とも人が打つ。
+`MjGame`（UdonSharpBehaviour、`namespace JanTable`、同期なし）1 つで、半荘（東南戦）を最初から最後まで回す。
 Unity の API は使わない。ルールの判定は `Scripts/Rules/` を呼ぶ。
 テストは `Tests/GameTests/`（`dotnet run -c Release -- [半荘の数]`）。
 

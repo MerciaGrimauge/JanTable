@@ -367,7 +367,7 @@ namespace JanTable
                 }
                 else if (t == MjGame.E_Win)
                 {
-                    // 上がりは文字だけの帯（2 人同時のロンは先の 1 人）
+                    // 上がりの帯（2 人同時のロンは先の 1 人）
                     if (!quiet && cutin != null && !cutin.IsShowing()) cutin.ShowPlain(a < 0, hud.SeatName(s));
                     if (!quiet) Play(clipAgari, 0.5f);
                     revealMask |= 1 << s;

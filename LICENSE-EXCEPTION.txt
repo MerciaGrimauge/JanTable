@@ -27,7 +27,8 @@ following additional permission:
   uploaded content. The terms and technical measures of the VRChat
   service that apply to its users when they receive that content through
   the service are not considered further restrictions imposed by you
-  under section 10 of the GNU General Public License.
+  under section 10, nor conditions that prevent you from conveying the
+  resulting work under section 12, of the GNU General Public License.
 
 This permission does not remove any other obligation of the GNU General
 Public License. In particular, when you convey a non-source form of a

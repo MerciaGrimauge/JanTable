@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def out_dir():
-    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    a = sys.argv[1:]
     if "--out" in a and a.index("--out") + 1 < len(a):
         return os.path.abspath(a[a.index("--out") + 1])
     v = os.environ.get("JANTABLE_AUDIO_DIR")

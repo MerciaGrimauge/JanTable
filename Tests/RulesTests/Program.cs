@@ -422,7 +422,6 @@ static class P
         Ev("11223344556677m", "1m", tsumo: true, flags: "riichi", dora: "6m");
         ExpectTsumo("数え役満", 14, -1, 8000, 16000, MjYaku.Y_Ryanpeikou, MjYaku.Y_Chinitsu, MjYaku.Y_Pinfu);
         Check("数え役満の区分", yk.outLimit == MjYaku.L_Yakuman && yk.outYakuman == 0, Desc());
-        // 二盃口の形の清一色で七対子（25 符）より二盃口を採る
     }
 
     static void TestScore()
@@ -452,7 +451,7 @@ static class P
         Ev("123456m789p234s55p", "4s", tsumo: true, flags: "riichi", seat: 0);
         yk.CalcPayments(2, -1, 2, 0, 0, d);
         Check("支払い: 親ツモ 1300 オール", d[0] == -1300 && d[1] == -1300 && d[3] == -1300 && d[2] == 3900, string.Join(",", d));
-        // 親の満貫ロン 12000・子の跳満ロン 12000・倍満 16000・三倍満 24000
+        // 親のロン（喰いタン 1 翻 30 符）
         Ev("234m567p678s66s", "6s", melds: "chi:234p", dora: "5z", seat: 0);
         Check("親ロン 1 翻 30 符 1500", yk.outRon == 1500, Desc());
     }
@@ -486,7 +485,7 @@ static class P
         Check("明槓: カンの上限では不可", !cl.CanMinkan(c2, K("6s"), false, false, false));
         // 暗槓・加槓
         var c3 = Counts("1111m456p789s23s55p");
-        int nk = cl.FindSelfKans(c3, K("1m"), false, true, new int[] { 1, 0, 0, 0 }, new int[] { K("9z") > 33 ? 0 : 0, 0, 0, 0 }, 0);
+        int nk = cl.FindSelfKans(c3, K("1m"), false, true, new int[] { 1, 0, 0, 0 }, new int[] { 0, 0, 0, 0 }, 0);
         Check("暗槓: 候補", nk == 1 && cl.kanKinds[0] == K("1m") && cl.kanMeldIndex[0] == -1);
         Check("暗槓: 立直中・待ちが変わらない", cl.FindSelfKans(c3, K("1m"), true, true, new int[4], new int[4], 0) == 1);
         var c4 = Counts("11113m456p789s55p");

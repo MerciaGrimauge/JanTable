@@ -1,6 +1,6 @@
 # Scripts/Net（席と同期）
 
-卓 1 つ・4 席を、VRChat の Manual 同期で全員に同じ進行として見せる。4 席とも人が打つ。
+卓 1 つ・4 席を、VRChat の Manual 同期で全員に同じ進行として見せる。
 決まり: 4 人（`minPlayersToStart`）座ると始められる。対局中に抜けた・立った人の席は空席になり、既定の操作（ツモ切り・鳴かない・和了しない）で進む。空いた席には、対局中でも、他の席に座っていない人が座れる（`CanTakeSeat`）。立った人は `standGraceSec` のうちなら同じ席に座り直せる。人が全員居なくなったら、進行役が `MjGame.EndNoPlayer` で打ち切る（`endWhenEmpty`）。
 .NET の模擬は `Tests/NetSim/`（`dotnet run -c Release -- [場面]`）。
 
@@ -75,4 +75,4 @@
 ## UdonSharp と VRChat の同期の制約
 
 - 同期の変数の型: `int`・`int[]` だけを使う（配列の長さを途中で変えない）。
-- `SendCustomNetworkEvent` は引数なしの public メソッドだけを使う（`NetRequestStart`・`NetResendChunks`）。テスト用の public メソッドは `_` 始まりにして、ネットワークのイベントで呼ばれないようにしてある。
+- `SendCustomNetworkEvent` は引数なしの public メソッドだけを使う（`NetRequestStart`・`NetResendChunks`）。
