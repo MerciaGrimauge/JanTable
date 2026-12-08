@@ -24,11 +24,13 @@ following additional permission:
   letting it be distributed to users through that service. For that
   purpose, you may also grant VRChat Inc. the licenses that the terms of
   service of the VRChat service require for hosting and distributing the
-  uploaded content. The terms and technical measures of the VRChat
-  service that apply to its users when they receive that content through
-  the service are not considered further restrictions imposed by you
-  under section 10, nor conditions that prevent you from conveying the
-  resulting work under section 12, of the GNU General Public License.
+  uploaded content. Neither the terms of the VRChat service that you
+  accept in order to upload that content, nor the terms and technical
+  measures of the VRChat service that apply to its users when they
+  receive that content through the service, are considered further
+  restrictions imposed by you under section 10 of the GNU General Public
+  License version 3, or conditions imposed on you that contradict the
+  conditions of that License under section 12 of that License.
 
 This permission does not remove any other obligation of the GNU General
 Public License. In particular, when you convey a non-source form of a

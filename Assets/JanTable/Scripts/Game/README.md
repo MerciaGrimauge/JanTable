@@ -78,7 +78,7 @@ Unity の API は使わない。ルールの判定は `Scripts/Rules/` を呼ぶ
 - 途中流局: 九種九牌・四風連打・四家立直・四開槓。どれも親が続き、本場が 1 増える。供託は持ち越し。
 - 流し満貫（満貫のツモと同じ払い。あればテンパイ料は無し）・責任払い（大三元・大四喜。包の役満 1 倍分は、ツモなら責任払いの人が全額、ロンなら放銃者と折半）。
 - フリテン: 捨て牌・同巡の見逃し・リーチ後の見逃し。
-- 局の数: `lastRound`（3 東風戦・7 半荘・15 一荘戦。既定 7）。`ApplyRules(rules)` が同期の値（bit 0 初心者卓・bit 1〜2 局の数 `Len_Hanchan` 0・`Len_Tonpu` 1・`Len_Iichan` 2）から `beginnerRules` と `lastRound` を入れる。`noTobi`: 初心者卓とは別のトビ無し（テスト用）。
+- 局の数: `lastRound`（3 東風戦・7 半荘・15 一荘戦。既定 7）。`ApplyRules(rules)` が同期の値（bit 0 初心者卓・bit 1〜2 局の数 `Len_Hanchan` 0・`Len_Tonpu` 1・`Len_Iichan` 2）から `beginnerRules` と `lastRound` を入れる。`noTobi`: 初心者卓のほかの扱いは変えずに、トビ無しだけを入れる。
 - 初心者卓（`beginnerRules`）: トビの終局をしない。表示側はヒントを多めに出す。ほかのルールは同じ。
 - 流局: `MjAgari.IsTenpaiWithMelds` でテンパイを見て 3000 点を分ける。本場が 1 増える。
 - 残った供託は終局時に 1 位へ。同点の順位は起家に近い席が上。

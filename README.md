@@ -71,7 +71,7 @@ Copyright (C) 2026 The JanTable Authors（`AUTHORS` を見てください）
 
 JanTable は GNU General Public License version 3 またはそれ以降（GPL-3.0-or-later）で配布します。全文は `LICENSE` です。下の素材を除き、このリポジトリのすべてのファイル（設定・文書・テストを含む）と、同梱のエディタ拡張で作るマテリアル・シーンも、このライセンスで扱います。
 
-VRChat SDK・Unity と組み合わせること、組み合わせた物を VRChat にアップロードして配布させること（VRChat の利用規約がそのために求める許諾を VRChat に与えることを含む）について、追加の許可を付けています（`LICENSE-EXCEPTION.txt`）。
+VRChat SDK・Unity と組み合わせること、組み合わせた物を VRChat にアップロードして配布させること（VRChat の利用規約がそのために求める許諾を VRChat に与えることを含む）について、追加の許可を付けています（`LICENSE-EXCEPTION.txt`）。あわせて、VRChat の規約と仕組みを、GPL の「さらなる制限」（第 10 条）や、GPL の条件と矛盾する条件（第 12 条）とみなさないことも定めています。
 
 JanTable を使ったワールドをアップロードすると、ワールドを訪れた人に対してソースを示す義務が生じます。何をすればよいかは `docs/GPL-FAQ.md` にまとめています。
 
