@@ -1,0 +1,42 @@
+JanTable - Additional permission under GNU GPL version 3 section 7
+
+JanTable is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. The full text of the license is in the file LICENSE.
+
+In addition, as a special exception under section 7 of the GNU General
+Public License version 3, the copyright holders of JanTable give you the
+following additional permission:
+
+  If you modify this Program, or any covered work, by linking or combining
+  it with any of the following (or a modified version of them):
+
+    - the VRChat SDK, including the VRChat Base SDK, the VRChat Worlds SDK,
+      Udon and UdonSharp, and any other software development kit, runtime
+      or client software distributed by VRChat Inc.; and
+    - the Unity Engine and the Unity Editor, and the packages and
+      libraries distributed by Unity Technologies,
+
+  containing parts covered by the terms of their respective licenses, the
+  licensors of this Program grant you additional permission to convey the
+  resulting work, including by uploading it to the VRChat service and
+  letting it be distributed to users through that service. For that
+  purpose, you may also grant VRChat Inc. the licenses that the terms of
+  service of the VRChat service require for hosting and distributing the
+  uploaded content. The terms and technical measures of the VRChat
+  service that apply to its users when they receive that content through
+  the service are not considered further restrictions imposed by you
+  under section 10 of the GNU General Public License.
+
+This permission does not remove any other obligation of the GNU General
+Public License. In particular, when you convey a non-source form of a
+covered work (for example, a VRChat world that contains it), you must still
+make the Corresponding Source of the covered work available as required by
+section 6. The Corresponding Source of such a combination need not include
+the source code of the VRChat SDK or of Unity.
+
+You may remove this additional permission from your copy of the Program,
+or from any part of it, as allowed by section 7. If you modify this
+Program, you may extend this exception to your version, but you are not
+obliged to do so.

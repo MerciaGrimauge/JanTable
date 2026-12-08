@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 局の進行（Assets の Scripts/Game）を、Rules の .cs と一緒にそのまま .NET でコンパイルしてテストする。Unity は使わない -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0414;CS0169;CS0649;CS0219;CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\JanTable\Scripts\Rules\*.cs" LinkBase="Rules" />
+    <Compile Include="..\..\Assets\JanTable\Scripts\Game\*.cs" LinkBase="Game" />
+  </ItemGroup>
+</Project>

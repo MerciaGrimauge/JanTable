@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ルールの処理（Assets の UdonSharp の .cs）を、そのまま .NET でコンパイルしてテストする。Unity は使わない。NuGet のパッケージは使わない -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0414;CS0169;CS0649;CS0219;CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\JanTable\Scripts\Rules\*.cs" LinkBase="Rules" />
+  </ItemGroup>
+</Project>

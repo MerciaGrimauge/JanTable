@@ -1,0 +1,48 @@
+# Unity が作る物
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/ClientSimStorage/
+/*.csproj
+/*.sln
+*.unityproj
+*.suo
+*.user
+*.pidb
+*.booproj
+
+# VRChat SDK（VCC・ALCOM が vpm-manifest.json から入れる。同梱しない）
+/Packages/com.vrchat.*/
+/Assets/SerializedUdonPrograms/
+/Assets/SerializedUdonPrograms.meta
+/Assets/UdonSharp/
+/Assets/UdonSharp.meta
+/Assets/Scenes/
+/Assets/Scenes.meta
+/Assets/JanTable/Scenes/
+/Assets/JanTable/Scenes.meta
+
+# 各自で入手する物（Assets/JanTable/Fonts/README.md）
+/Assets/JanTable/Fonts/*
+!/Assets/JanTable/Fonts/README.md
+*.otf
+*.otf.meta
+*.blend
+*.blend1
+# マテリアルは JtSceneBuild、UdonSharp のプログラムアセットは JtBuild.Compile が作る
+/Assets/JanTable/Materials/
+/Assets/JanTable/Materials.meta
+/Assets/JanTable/Scripts/**/*.asset
+/Assets/JanTable/Scripts/**/*.asset.meta
+__pycache__/
+
+# .NET のテストのビルド
+/Tests/**/bin/
+/Tests/**/obj/
+
+# 作業用
+/_work/
