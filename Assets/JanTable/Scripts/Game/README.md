@@ -45,7 +45,7 @@ Unity の API は使わない。ルールの判定は `Scripts/Rules/` を呼ぶ
 
 - `GetDefaultAction(席)` → その席の今の既定の操作の種類（無ければ `A_None`）。引数は `defaultArg`。
   ツモの後（リーチ中も）はツモ切り・鳴いた直後は切れる牌のうち手の並びで最後の物・応答待ちは `A_Pass`。ツモ・ロン・鳴きは選ばない。今の状態だけで決まる。
-- `SubmitDefaultAction(席)` → それを `SubmitAction` で入れる（受け付けたら true）。`rec*`・`log*` には、ふつうの打牌・パスとして積まれるので、再生でも同じになる。進行役が呼ぶ。
+- `SubmitDefaultAction(席)` → それを `SubmitAction` で入れる（受け付けたら true）。入れた操作は `rec*`・`log*` にふつうの打牌・パスとして積まれるので、再生でも同じになる。進行役が呼ぶ。
 
 ### 段を分ける
 
@@ -65,7 +65,7 @@ Unity の API は使わない。ルールの判定は `Scripts/Rules/` を呼ぶ
 - 乱数は MjWall（山）の自前の xorshift だけ。
 - 受け付けた席の操作は `logSeat/logType/logArg[0..logCount-1]` に積まれる。
 - **全部の操作の列** `recSeat/recType/recArg[0..recCount-1]`: 席の操作と卓の操作（`A_Proceed` 次の局へ・`A_EndNoPlayer` 人が居なくなったので打ち切り）を、受け付けた順に積む。卓の同期（`Scripts/Net`）はこれを送る。同じ `StartGame` の引数で `rec*` を全部 `QueueAction` すると、同じ進行になる（GameTests の再生で確認）。
-- 進行役でないクライアントは、同じ引数で `StartGame` し、届いた操作を `QueueAction(席, 種類, 引数)` で積んで Tick を回す。合わなかった数は `queueRejected`（0 でなければ食い違い）。`QueuePending()` はまだ入っていない数。
+- 進行役でないクライアントは同じ引数で `StartGame` し、届いた操作を `QueueAction(席, 種類, 引数)` で積んで Tick を回す。合わなかった数は `queueRejected`（0 でなければ食い違い）。`QueuePending()` はまだ入っていない数。
 - `EndNoPlayer()`: その時の点で終局にする（`rec*` に `A_EndNoPlayer`）。対局中でないなら false。人が居なくなったかは呼ぶ側（NetTable の `endWhenEmpty`）が決める。
 - 表示側は、同期を使うときは `Tick`・`ProceedToNextRound`・`SubmitAction` を直接呼ばない（`Scripts/Net/README.md`）。
 

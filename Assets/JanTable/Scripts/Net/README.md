@@ -33,7 +33,7 @@
 - 追いつき中: `IsCatchingUp()` が true の間は、演出を省いて今の盤面だけを描く。
 - 時間切れ: 残り時間は `GetTurnTimeLeft(席)`（無ければ -1）、上限は `GetTurnTimeLimit()`（0 は無し）。切れた時の操作は進行役が入れる。
 - 次の局へ: 卓の人が 1 人で `soloWaitProceed` なら、局の結果で `RequestProceed()` を待つ（`IsWaitingProceed()`・`CanRequestProceed()`）。2 人以上は `roundEndSeconds` で自動。
-- 卓のモード: 始めるとき、進行役が `mode.GetRules()`（無ければ `defaultRules`）を同期の `sRules` に写し、全員が `game.ApplyRules(sRules)` を入れてから再生する。`sRules` は bit 0 初心者卓・bit 1〜2 局の数。
+- 卓のモード: 始めるとき、進行役が `mode.GetRules()`（無ければ `defaultRules`）を同期の `sRules` にコピーし、全員が `game.ApplyRules(sRules)` を入れてから再生する。`sRules` は bit 0 初心者卓・bit 1〜2 局の数。
 
 ## 同期の決まり
 
@@ -53,14 +53,14 @@
 1. 座る: 席の物の Owner になり、自分の番号を書く。
 2. 始める: 進行役が、席の物のうち「座っている人が居て、その物の Owner でもある」席を数え、4 席そろっていれば始める。種は乱数、起家は種から。対局の番号を 1 増やし、列を空にする。
 3. 対局中:
-   - 進行役: 席の人が居なくなった・立った（`standGraceSec` 秒たってから）を毎フレーム見て、その席を空席（人の番号 0）にする。空席の番では `absentActionDelay` 秒後に `MjGame.SubmitDefaultAction`（列にはふつうの打牌・パスとして入る）。空席に新しく座った人が居れば、その席の人にする（`statSeatTaken`）。席の物の新しい操作を `SubmitAction` で検証して列に足す。局の結果は `roundEndSeconds` 見せてから `ProceedToNextRound`（列に `A_Proceed`）。
+   - 進行役: 席の人が居なくなったか・立ったか（`standGraceSec` 秒たってから）を毎フレーム見て、その席を空席（人の番号 0）にする。空席の番では `absentActionDelay` 秒後に `MjGame.SubmitDefaultAction`（列にはふつうの打牌・パスとして入る）。空席に新しく座った人が居れば、その席の人にする（`statSeatTaken`）。席の物の新しい操作を `SubmitAction` で検証して列に足す。局の結果は `roundEndSeconds` 見せてから `ProceedToNextRound`（列に `A_Proceed`）。
    - 他の人: 届いた列を自分の `MjGame` に `QueueAction` で入れて再生する。
 4. 終局で状態が「終わった」になり、また座れる。
 
 ### 時間切れ
 
 - 秒数: `turnTimeSolo` = 0（卓の人が 1 人なら無し）・`turnTimeMulti` = 60（2 人以上）。
-- 時計はサーバーの時刻（全員で同じ）。進行役が、人の席ごとに「番のキー」（番が始まった時の列の件数）と「始まりの時刻」を同期する。上限を過ぎたら `MjGame.SubmitDefaultAction(席)`。
+- 時計はサーバーの時刻（全員で同じ）。進行役が人の席ごとに「番のキー」（番が始まった時の列の件数）と「始まりの時刻」を同期する。上限を過ぎたら `MjGame.SubmitDefaultAction(席)`。
 - 時間切れを入れるのは進行役だけ。人の操作は時間切れより先に読む。人の操作には番のキーを付けて送り、今の番のキーと違えば捨てる。
 - 席の物には「版の番号」を付ける。古い状態が後から届いても、版が小さければ捨てる。版の番号が届く前の席には座らない（`NetSeat.Sit` の `IsKnown`）。
 

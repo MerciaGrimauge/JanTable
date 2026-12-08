@@ -18,7 +18,7 @@ English summary: JanTable is a 4-player Japanese mahjong (riichi) table for VRCh
 
 ## 使い方
 
-モデル・牌の絵・効果音はリポジトリに入っています。マテリアルとシーンは、同梱のエディタ拡張で作ります。
+モデル・牌の絵・効果音はリポジトリに入っています。マテリアルとシーンは同梱のエディタ拡張で作ります。
 
 1. VCC か ALCOM でこのフォルダをプロジェクトとして追加し、SDK を入れる（Resolve）。
 2. フォントを `Assets/JanTable/Fonts/` に置く。
@@ -57,12 +57,12 @@ dotnet run -c Release --project Tests/NetSim/NetSim.csproj
 
 ## 確かめていないこと
 
-次の物は、VRChat のクライアントでしか確かめられず、まだ確かめていません。
+次の物は VRChat のクライアントでしか確かめられず、まだ確かめていません。
 
 - 4 人で座って始めたとき、全員の盤面が同じになるか
 - 進行役が局の途中で抜けても、続きが止まらないか
 - 席の人が抜けたとき、その席が自動で進み、空いた席に別の人が座って続けられるか
-- 対局の途中に来た人が、今の局面に追いつくか
+- 対局の途中に来た人が今の局面に追いつくか
 - 2 人が同時に同じ席を押したとき、1 人だけが座るか
 
 ## ライセンス
@@ -82,7 +82,7 @@ JanTable を使ったワールドをアップロードすると、ワールド�
 - `Assets/JanTable/Models/` の `Chair.fbx`・`Room.fbx`・`Table.fbx`・`Tile.fbx`・`TileAtlas.png`
 - `Assets/JanTable/Audio/` の `*.wav`
 
-これらと同じフォルダの `.meta`（Unity の取り込みの設定）も CC0 1.0 で扱います。効果音を作るスクリプト `Tools/sfx/synth_sfx.py` は、コードとして GPL です。
+これらと同じフォルダの `.meta`（Unity の取り込みの設定）も CC0 1.0 で扱います。効果音を作るスクリプト `Tools/sfx/synth_sfx.py` はコードとして GPL です。
 
 ### フォント
 
