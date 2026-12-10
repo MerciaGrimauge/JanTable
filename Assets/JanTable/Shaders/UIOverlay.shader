@@ -17,9 +17,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// JanTable: 板・カットイン用の UI シェーダー。
-// UI/Default の奥行きの判定（unity_GUIZTestMode）は Canvas の側で上書きされるため、マテリアルで Always にしても 3D の物に隠れる。
-// ここでは奥行きの判定を Always に固定し、描く順番も Overlay にする（3D の物より常に手前）。
+// JanTable: パネル・カットイン用の UI シェーダー。
+// UI/Default の深度テスト（unity_GUIZTestMode）は Canvas の側で上書きされるため、マテリアルで Always にしても 3D のオブジェクトに隠れる。
+// ここでは深度テストを Always に固定し、描画順（Queue）も Overlay にする（3D のオブジェクトより常に手前）。
 // 色はふつうの UI と同じ: テクスチャ（文字は _TextureSampleAdd でアルファだけのフォントを白にする）× 頂点の色 × _Color。
 Shader "JanTable/UIOverlay"
 {

@@ -23,8 +23,8 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 操作の列の、埋まった 1 区切り（NetTable.ChunkSize 件）を持つ同期の物。一度書いたら、その対局の間は変えない。
-    /// 書くのは卓の進行役（欠けていれば、その分を再生済みの他のクライアントが書き直す）。
+    /// ログの、埋まった 1 チャンク（NetTable.ChunkSize 件）を持つ同期オブジェクト。一度書いたら、その対局の間は変えない。
+    /// 書くのは卓の Owner（欠けていれば、その分を再生済みの他のクライアントが書き直す）。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class NetLogChunk : UdonSharpBehaviour
@@ -35,7 +35,7 @@ namespace JanTable
         [UdonSynced] int cIndex = -1;
         [UdonSynced] int[] cData = new int[NetTable.ChunkSize];
 
-        /// <summary>その対局のその番号の区切りを持っているか。</summary>
+        /// <summary>その対局のその番号のチャンクを持っているか。</summary>
         public bool Has(int gameNo, int index)
         {
             return gameNo > 0 && cGameNo == gameNo && cIndex == index && cData != null && cData.Length >= NetTable.ChunkSize;

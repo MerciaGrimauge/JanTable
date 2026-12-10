@@ -33,7 +33,7 @@ namespace JanTable.EditorTools
     /// <summary>
     /// 卓のテスト（-batchmode -executeMethod JanTable.EditorTools.JtTableTest.Run -buildOut &lt;結果&gt;。-nographics なしで回す）。JtSceneBuild.Build の後に回す。
     /// 4 人がそろわないと始まらない卓なので、1 つのエディタ（1 人）では対局を始められない。そこで次の 3 つを確かめる。
-    ///   1. シーンの部品: UdonSharpBehaviour の種類が卓の部品だけで、卓の部品の参照（UnityEngine.Object の public のフィールド）に null が無い。
+    ///   1. シーンのコンポーネント: UdonSharpBehaviour の種類が卓のコンポーネントだけで、卓のコンポーネントの参照（UnityEngine.Object の public のフィールド）に null が無い。
     ///   2. 進行: シーンの MjGame（UdonSharp の C# の proxy）を、4 席とも GetOptions から乱数で選ぶ打ち手で -tblGames 半荘（既定 20）終局まで回す。
     ///      例外・停滞が無く、終局の点の合計が 100000 であること。
     ///   3. Play（ClientSim）: 数秒動かしても Udon のエラーが 0 件。「始める」（NetTable.RequestStart）を送っても、4 人そろわないので始まらない。
@@ -44,7 +44,7 @@ namespace JanTable.EditorTools
     {
         private const string KRun = "JtTT.Run", KStart = "JtTT.Start", KLog = "JtTT.Log", KStage = "JtTT.Stage", KT = "JtTT.T", KErr = "JtTT.Err", KFail = "JtTT.Fail";
 
-        // 卓の部品（これ以外の UdonSharpBehaviour がシーンにあれば不合格）
+        // 卓のコンポーネント（これ以外の UdonSharpBehaviour がシーンにあれば不合格）
         private static readonly HashSet<string> Allowed = new HashSet<string>
         {
             "MjAgari", "MjYaku", "MjCalls", "MjWall", "MjGame", "MjText", "MjTable", "MjTableInput", "MjTileView", "MjPanel", "MjHud",
@@ -82,7 +82,7 @@ namespace JanTable.EditorTools
             EditorApplication.isPlaying = true;
         }
 
-        // ---- 1. シーンの部品 ----
+        // ---- 1. シーンのコンポーネント ----
         private static void CheckComponents()
         {
             var all = UnityEngine.Object.FindObjectsOfType<UdonSharpBehaviour>(true);
@@ -168,7 +168,7 @@ namespace JanTable.EditorTools
                         }
                         if (pick < 0)
                         {
-                            // 打牌は、つながりの弱い牌を寄せて選ぶ（乱数だけだと和了がほとんど出ない）。応答待ちはパス
+                            // 打牌はつながりの弱い牌を優先して選ぶ（乱数だけだと和了がほとんど出ない）。応答待ちはパス
                             g.CountsOf(s, counts);
                             int passIdx = -1;
                             double best = double.MaxValue;

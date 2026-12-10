@@ -23,10 +23,10 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 席 1 つの同期の物（4 つ置く）。座った人が Owner。
-    /// 送る物: 座っている人の番号・その人の最後の操作（対局の番号・通し番号・種類・引数・番のキー）・版の番号。
-    /// 操作は卓の進行役（NetTable の Owner）が読んで、検証して列に足す。通し番号が「進行役が受け取った番号」より大きい物だけが新しい操作。
-    /// 版の番号: 書くたびに 1 増やす。前の Owner の古い状態が後から届いても（Owner が替わった直後など）、版が小さければ捨てる。
+    /// 席 1 つの同期オブジェクト（4 つ置く）。座った人が Owner。
+    /// 同期する変数: 座っている人の番号・その人の最後の操作（対局の番号・通し番号・種類・引数・手番のキー）・バージョン番号。
+    /// 操作は卓の Owner（NetTable の Owner）が読んで、検証してログに足す。通し番号が「卓の Owner が受け取った番号」より大きい物だけが新しい操作。
+    /// バージョン番号: 書くたびに 1 増やす。前の Owner の古い状態が後から届いても（Owner が替わった直後など）、バージョン番号が小さければ捨てる。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class NetSeat : UdonSharpBehaviour
@@ -35,14 +35,14 @@ namespace JanTable
         public JtNetApi api;
         public int seatIndex;
 
-        // 送る物（届いたら下の「受け付けた値」へ写す。読むのは受け付けた値）
+        // 同期する変数（届いたら下の「受け付けた値」へ写す。読むのは受け付けた値）
         [UdonSynced] int sOccupant = 0; // 座っている人のプレイヤーの番号（0 は空き）
         [UdonSynced] int sGameNo = 0;   // 操作の対局の番号
         [UdonSynced] int sSeq = 0;      // 操作の通し番号（対局ごとに 1 から）
         [UdonSynced] int sType = 0;
         [UdonSynced] int sArg = 0;
-        [UdonSynced] int sKey = -1;     // どの番への操作か（卓の GetWaitKey。時間切れの後に遅れて届いた操作を、次の番に当てないため）
-        [UdonSynced] int sVer = 0;      // 版の番号
+        [UdonSynced] int sKey = -1;     // どの手番への操作か（卓の GetWaitKey。時間切れの後に遅れて届いた操作を、次の手番に当てないため）
+        [UdonSynced] int sVer = 0;      // バージョン番号
 
         // 受け付けた値
         int aOccupant = 0;
@@ -68,7 +68,7 @@ namespace JanTable
             return known || api.IsOwner(this);
         }
 
-        /// <summary>座っている人が居て、インスタンスに居て、この物の Owner でもあるか。</summary>
+        /// <summary>座っている人が居て、インスタンスに居て、このオブジェクトの Owner でもあるか。</summary>
         public bool OccupantValid()
         {
             if (aOccupant <= 0) return false;
@@ -83,7 +83,7 @@ namespace JanTable
         public bool Sit()
         {
             if (table == null || (!table.CanChangeSeats() && !table.CanTakeSeat(seatIndex))) return false;
-            // 対局中は、席の状態を受け取るまで座らない（受け取る前に座ると、版の番号が古い物より小さくなり、進行役に捨てられる）。
+            // 対局中は、席の状態を受け取るまで座らない（受け取る前に座ると、バージョン番号が古い物より小さくなり、卓の Owner に捨てられる）。
             // 対局中の席は 4 席とも一度は人が座って送っているので、後から来た人にも状態が届く。
             // 対局の前は待たない（一度も送っていない席は、受け取る物が無いため）。入った直後の同期が落ち着く前は、卓の状態も分からないので座らない
             if (!api.NetworkSettled()) return false;
@@ -100,7 +100,7 @@ namespace JanTable
             return true;
         }
 
-        /// <summary>自分が立つ。対局中なら、少し待ってから進行役がこの席を「抜けた席」にし、既定の操作で進める。</summary>
+        /// <summary>自分が立つ。対局中なら、少し待ってから卓の Owner がこの席を「抜けた席」にし、既定の操作で進める。</summary>
         public bool Stand()
         {
             if (aOccupant != api.LocalId() || !api.IsOwner(this)) return false;
@@ -116,7 +116,7 @@ namespace JanTable
             return me > 0 && aOccupant == me && api.IsOwner(this);
         }
 
-        /// <summary>送った操作を、進行役がまだ受け取っていないか。</summary>
+        /// <summary>送った操作を、卓の Owner がまだ受け取っていないか。</summary>
         public bool HasPending()
         {
             if (table == null) return false;
@@ -124,8 +124,8 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 自分の操作を送る（表示側の入口から NetTable.Submit 経由で呼ぶ）。
-        /// 今その席の番で、前の操作を進行役が受け取り済みのときだけ送る。送ったら true（受け付けられたかは、列に入ってから分かる）。
+        /// 自分の操作を送る（表示側の入力（MjTableInput）から NetTable.Submit 経由で呼ぶ）。
+        /// 今その席の手番で、前の操作を卓の Owner が受け取り済みのときだけ送る。送ったら true（受け付けられたかは、ログに入ってから分かる）。
         /// </summary>
         public bool SubmitLocal(int type, int arg)
         {
@@ -141,7 +141,7 @@ namespace JanTable
             return true;
         }
 
-        /// <summary>「次の局へ」の頼みを送る（NetTable.RequestProceed から呼ぶ）。key は自分の列の件数（局の結果の後に何も積まれていないことの印）。</summary>
+        /// <summary>「次の局へ」のリクエストを送る（NetTable.RequestProceed から呼ぶ）。key は自分のログの件数（局の結果の後に何も積まれていないことの印）。</summary>
         public bool RequestProceedLocal(int key)
         {
             if (!IsMine()) return false;

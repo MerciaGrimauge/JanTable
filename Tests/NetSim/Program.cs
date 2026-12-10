@@ -17,17 +17,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// 同期（Scripts/Net）の模擬。4 席の卓を、複数のクライアントで同期する。
-//   dotnet run -c Release -- [場面の名前 ...]（省略で全部）
-// 場面:
-//   a     4 人が座って始め、各人が操作して終局まで。全クライアント（見るだけの 1 人を含む）の rec・点・イベントが一致する
+// 同期（Scripts/Net）のシミュレーター。4 席の卓を、複数のクライアントで同期する。
+//   dotnet run -c Release -- [シナリオの名前 ...]（省略で全部）
+// シナリオ:
+//   a     4 人が座って始め、各人が操作して終局まで。全クライアント（見学者 1 人を含む）の rec・点・イベントが一致する
 //   b     3 人だけだと始まらない（statStartRefused が増え、状態がロビーのまま）
-//   c     対局の途中で進行役（見るだけの人）が抜けて交代しても続き、全員が一致して終局する
-//   c2    対局の途中で進行役（座っている人）が抜けて交代し、その席は既定の操作で進み、全員が一致して終局する
+//   c     対局の途中で卓の Owner（見学者）が抜けて交代しても続き、全員が一致して終局する
+//   c2    対局の途中で卓の Owner（座っている人）が抜けて交代し、その席は既定の操作で進み、全員が一致して終局する
 //   d     途中で 1 人が抜けた席は既定の操作で進み（statAbsentActs > 0）、終局まで行く
-//   e     抜けた席に後から来た人が座ると（CanTakeSeat）、その人が続きを打てる（statSeatTaken > 0・その人の操作が列に入る）
+//   e     抜けた席に後から来た人が座ると（CanTakeSeat）、その人が続きを打てる（statSeatTaken > 0・その人の操作がログに入る）
 //   e_early（名前を指定したときだけ）  e と同じだが、後から来た人が席の状態を受け取る前に座る
-//   min3（ほかの名前と一緒に指定）  始めるのに要る人を 3 にする（テストが効くかの確認用。b が不合格になるはず）
+//   min3（ほかの名前と一緒に指定）  始めるのに要る人を 3 にする（テストが問題を検出できるかの確認用。b が不合格になるはず）
 // どれかが不合格なら終了コード 1。
 using System;
 using System.Collections.Generic;
@@ -60,9 +60,9 @@ static class Program
         return h;
     }
 
-    // ---------------- 模擬のプレイヤー ----------------
-    static double bogusProb = 0.03; // 合わない操作を送る確率（進行役が捨てるはず）
-    static bool earlySit = false;   // 場面 e_early: 後から来た人が、席の状態を受け取る前に座る
+    // ---------------- シミュレーターのプレイヤー ----------------
+    static double bogusProb = 0.03; // 不正な操作を送る確率（卓の Owner が捨てるはず）
+    static bool earlySit = false;   // シナリオ e_early: 後から来た人が席の状態を受け取る前に座る
 
     static void Choose(MjGame g, int seat, Random rng, out int type, out int arg)
     {
@@ -135,16 +135,16 @@ static class Program
 
     static NetSimClient Owner(NetSimWorld w) { foreach (var c in w.clients) if (c.alive && c.api.IsOwner(c.table)) return c; return null; }
 
-    // ---------------- 場面 ----------------
+    // ---------------- シナリオ ----------------
     class Sc
     {
         public string name;
         public int seed;
         public int rules = 0;          // bit 0 初心者卓・bit 1〜2 局の数
         public int seated = 4;         // 座る人の数
-        public bool ownerSeated;       // 最初の人（進行役）も座る（false なら見るだけ）
-        public int ownerLeaveAt = -1;  // 列の件数がこれを超えたら、進行役が抜ける
-        public int seatLeaveAt = -1;   // 列の件数がこれを超えたら、座っている人（進行役でない）が 1 人抜ける
+        public bool ownerSeated;       // 最初に入った人（卓の Owner）も座る（false なら見学者）
+        public int ownerLeaveAt = -1;  // ログの件数がこれを超えたら、卓の Owner が抜ける
+        public int seatLeaveAt = -1;   // ログの件数がこれを超えたら、座っている人（卓の Owner でない）が 1 人抜ける
         public double lateJoinAfter = -1; // 抜けてからこの秒数で、後から来た人がその席に座る
         public bool expectRefuse;
         public int maxFrames = 400000;
@@ -155,7 +155,7 @@ static class Program
         Console.WriteLine("場面 " + sc.name + "（種 " + sc.seed + "・rules " + sc.rules + "）");
         var w = new NetSimWorld(sc.seed) { rules = sc.rules };
         var cl = new List<NetSimClient>();
-        // 0 番目が最初の人（進行役）。ownerSeated なら席 0 に座る。座る人の後に見るだけの人を 1 人置く
+        // 0 番目が最初に入った人（卓の Owner）。ownerSeated なら席 0 に座る。座る人の後に見学者を 1 人置く
         int seatNo = 0;
         int total = sc.seated + 1;
         for (int i = 0; i < total; i++)
@@ -182,19 +182,19 @@ static class Program
             var own = Owner(w);
             if (own == null) { err = "進行役が居ない"; break; }
             var t = own.table;
-            // 始める（座っている人のうち進行役でない人が、ロビーの間 2 秒ごとに頼む）
+            // 始める（座っている人のうち卓の Owner でない人が、ロビーの間 2 秒ごとにリクエストを送る）
             if (t.GetState() != NetTable.S_Playing && t.GetGameNo() == 0 && w.now > 1.0 && w.now - lastReq > 2.0)
             {
                 lastReq = w.now;
                 foreach (var c in w.clients) if (c.alive && c != own && c.wantSeat >= 0) { c.table.RequestStart(); break; }
-                if (sc.expectRefuse) own.table.RequestStart(); // 進行役が自分で押す経路も見る
+                if (sc.expectRefuse) own.table.RequestStart(); // 卓の Owner が自分で押す経路も見る
             }
             if (sc.expectRefuse)
             {
                 if (w.now > 15.0) break;
                 continue;
             }
-            // 進行役が抜ける
+            // 卓の Owner が抜ける
             if (!ownerLeft && sc.ownerLeaveAt >= 0 && t.GetState() == NetTable.S_Playing && own.game.recCount > sc.ownerLeaveAt
                 && (own.game.phase == MjGame.P_Turn || own.game.phase == MjGame.P_Respond))
             {
@@ -204,7 +204,7 @@ static class Program
                 w.Leave(own);
                 continue;
             }
-            // 座っている人（進行役でない）が抜ける
+            // 座っている人（卓の Owner でない）が抜ける
             if (!seatLeft && sc.seatLeaveAt >= 0 && t.GetState() == NetTable.S_Playing && own.game.recCount > sc.seatLeaveAt)
             {
                 NetSimClient who = null;
@@ -215,7 +215,7 @@ static class Program
                 Console.WriteLine("  席 " + leftSeat + " の人（" + who.pid + "）が抜けます（列 " + own.game.recCount + "）");
                 w.Leave(who);
             }
-            // 後から来た人が、抜けた席に座る
+            // 後から来た人が抜けた席に座る
             if (late == null && sc.lateJoinAfter >= 0 && leftAt >= 0 && w.now >= leftAt + sc.lateJoinAfter)
             {
                 late = w.Join();
@@ -229,7 +229,7 @@ static class Program
                 absentAtTake = t.statAbsentActs;
                 Console.WriteLine("  席 " + leftSeat + " に座りました（列 " + takeRec + "・既定の操作 " + absentAtTake + " 回）");
             }
-            // 終局: 進行役が終わりにして、全員の MjGame が列に追いついた
+            // 終局: 卓の Owner が終わりにして、全員の MjGame がログに追いついた
             if (t.GetState() == NetTable.S_Ended)
             {
                 bool all = true;
@@ -323,7 +323,7 @@ static class Program
         var early = new Sc { name = "e_early", seed = 51, rules = 2, seatLeaveAt = 100, lateJoinAfter = 20.0 };
         var want = new HashSet<string>(args);
         if (want.Contains("e_early")) all.Add(early);
-        // min3: 始めるのに要る人を 3 にする（テストが効くかの確認用。場面 b が不合格になるはず）
+        // min3: 始めるのに要る人を 3 にする（テストが問題を検出できるかの確認用。シナリオ b が不合格になるはず）
         if (want.Remove("min3")) NetSimWorld.minPlayers = 3;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         foreach (var sc in all)

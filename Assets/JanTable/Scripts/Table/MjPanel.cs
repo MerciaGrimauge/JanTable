@@ -43,13 +43,13 @@ namespace JanTable
         public Button[] actBtn;          // 8
         public Text[] actLabel;          // 8
         public RawImage[] actImg;        // 8*4
-        public Text[] actSub;            // 8。ボタンの小さな添え書き
-        public RectTransform[] actImgRt; // 8*4。見本の牌の位置（枚数に合わせて中央に寄せる）
+        public Text[] actSub;            // 8。ボタンのサブラベル
+        public RectTransform[] actImgRt; // 8*4。ボタンの牌の画像の位置（枚数に合わせて中央に寄せる）
         public RawImage[] meldImg;       // 16。手牌の列の右の、自分の副露の欄
         public RectTransform[] meldRt;   // 16
-        public Image[] meldFrame;        // 16。鳴いてもらった牌の橙の枠（牌の後ろ）
-        public Image[] actFrame;         // 8*4。見本の牌の、もらう牌の橙の枠
-        public Image[] actBg;            // 8。ボタンの地（ロン・ツモは色と大きさで目立たせる）
+        public Image[] meldFrame;        // 16。鳴いた牌の橙の枠（牌の後ろ）
+        public Image[] actFrame;         // 8*4。ボタンの牌の画像の橙の枠
+        public Image[] actBg;            // 8。ボタンの背景（ロン・ツモは色と大きさで目立たせる）
         public MjHint hint;              // 上がれない理由・役なし注意（表示用の判定）
         public float promptIdleSec = 5f; // 手番でこの秒数操作が無ければ「捨てる牌を…」を出す
         public int promptFirstTurns = 3; // 半荘の最初のこの手番数だけ「捨てる牌を…」を出す
@@ -79,8 +79,8 @@ namespace JanTable
         [System.NonSerialized] int lastLeft = -2;
         public Text timerText;           // 時間切れの残り秒（10 秒から）
         public Image[] handDora;         // 14。手牌の牌の、ドラ（赤 5 を含む）の小さな印
-        public Image[] actDora;          // 8*4。ボタンの見本の牌の、ドラの印
-        public Text waitText;            // テンパイのときの「待ち: 〜」（点の帯の下の小さな行。凡例と同じ行）
+        public Image[] actDora;          // 8*4。ボタンの牌の画像の、ドラの印
+        public Text waitText;            // テンパイのときの「待ち: 〜」（スコアバーの下の小さな行。凡例と同じ行）
         [System.NonSerialized] public string lastWait = "";   // 確認用
         [System.NonSerialized] public int doraMarks;          // 確認用: 直近に出したドラの印の数
         [System.NonSerialized] int waitLineKey = -2;
@@ -168,7 +168,7 @@ namespace JanTable
             }
             if (w.Length > 0) w = MjText.LabelWaitPre + w;
             lastWait = w;
-            // 待ちの行が出ている間は、風の行が隠れるので、短い風を先に添える
+            // 待ちの行が出ている間は、自風・場風の行が隠れるので、短い自風・場風の表記を先に添える
             if (w.Length > 0) w = table.text.WindShort((seat - game.dealer + 4) % 4, game.roundIndex / 4) + "　｜　" + w;
             waitText.text = w;
         }
@@ -236,7 +236,7 @@ namespace JanTable
         Rect CellRect(int id)
         {
             int cell = id < 0 ? 37 : (id == 16 ? 34 : (id == 52 ? 35 : (id == 88 ? 36 : id / 4)));
-            // アトラス 2048 四方、マス 256 x 344、8 列。uvRect は左下が原点
+            // アトラス 2048 四方、セル 256 x 344、8 列。uvRect は左下が原点
             float w = 0.125f, h = 0.16796875f;
             return new Rect((cell % 8) * w, 1f - (cell / 8 + 1) * h, w, h);
         }
@@ -288,7 +288,7 @@ namespace JanTable
                 waitStart = Time.time;
                 promptByIdle = false;
                 if ((phase == MjGame.P_Turn || phase == MjGame.P_AfterCall) && game.turnSeat == seat) humanTurns++;
-                // リーチ後の上がれないツモ: 1 秒見せてから自動で切る（人の席の操作として、今の入口から送る）
+                // リーチ後の上がれないツモ: 1 秒見せてから自動で切る（人の席の操作として、表示側の入力（MjTableInput）から送る）
                 autoKey = -1;
                 if (phase == MjGame.P_Turn && game.turnSeat == seat && game.riichi[seat] && drawn >= 0 && OnlyTsumogiri(drawn))
                 {
@@ -355,7 +355,7 @@ namespace JanTable
                     if (!img.gameObject.activeSelf) img.gameObject.SetActive(true);
                     img.uvRect = CellRect(id);
                     meldRt[k].anchoredPosition = new Vector2(x + 23f, 134f);
-                    // 鳴いてもらった牌だけ、橙の枠で示す（牌の面は塗らない。暗槓には無い）
+                    // 鳴いた牌だけ、橙の枠で示す（牌の面は塗らない。暗槓には無い）
                     bool mark = called >= 0 && id == called;
                     if (meldFrame[k].gameObject.activeSelf != mark) meldFrame[k].gameObject.SetActive(mark);
                     if (mark) ((RectTransform)meldFrame[k].transform).anchoredPosition = new Vector2(x + 23f, 134f);
@@ -435,7 +435,7 @@ namespace JanTable
                 {
                     // リーチは 1 つのボタンにまとめる（押したら宣言牌を選ぶ）
                     SetAct(nb, MjGame.A_Riichi, 0, -1, -1, -1, -1); nb++;
-                    // リーチの一言は主の文に出す（説明の行だけだと目立たないため）
+                    // リーチの一言はメインのメッセージに出す（説明の行だけだと目立たないため）
                 }
                 // チーの候補: ボタンは右から並ぶので、大きい順に入れて「左から数の小さい順」に見せる
                 for (int a = 1; a < oN; a++)
@@ -460,7 +460,7 @@ namespace JanTable
                     SetAct(nb, t, oArg[i], oR0[i], oR1[i], oR2[i], oR3[i]);
                     string h = "";
                     // ポン・チー・カンの説明は半荘で最初の 1 回だけ（その場面の間は出し続ける）。2 回目からは出さない。
-                    // 門前を崩すことは、ボタンの添え書き「リーチ不可」で示す
+                    // 門前を崩すことは、ボタンのサブラベル「リーチ不可」で示す
                     if (t == MjGame.A_Pon)
                     {
                         if (ponHelpKey < 0) ponHelpKey = key;
@@ -499,7 +499,7 @@ namespace JanTable
                 if (go.activeSelf) go.SetActive(false);
             }
 
-            // 主の文は 1 行（上がり ＞ リーチの宣言牌 ＞ 上がれない理由 ＞ 応答 ＞ 最初の数手番・操作が無いときの打牌の案内）
+            // メインのメッセージは 1 行（上がり ＞ リーチの宣言牌 ＞ 上がれない理由 ＞ 応答 ＞ 最初の数手番・操作が無いときの打牌の案内）
             string info = "";
             int tr = (waiting && hint != null) ? hint.TsumoReason(shownSeat, HasOpt(MjGame.A_Tsumo)) : MjHint.R_None;
             // 鳴いた直後の打牌は、何をするかが変わる場面なので毎回出す
@@ -516,7 +516,7 @@ namespace JanTable
             else if (waiting && hasRiichi) info = MjText.HelpRiichi;
             else if (waiting && game.phase == MjGame.P_Respond)
             {
-                // 鳴くかどうかを選ぶ場面は「もらう？」を主の文にする。上がれない理由（ロン）は補足の行へ
+                // 鳴くかどうかを選ぶ場面は「もらう？」をメインのメッセージにする。上がれない理由（ロン）は補足の行へ
                 // 「いらなければパス」は半荘で最初の 1 回の場面だけ。2 回目からは「もらう？」だけ
                 if (respKey < 0) respKey = game.evCount;
                 info = respKey == game.evCount ? MjText.InfoRespond : MjText.InfoRespondShort;
@@ -571,7 +571,7 @@ namespace JanTable
             actBtn[k].interactable = true;
             actLabel[k].text = LabelOf(type);
             bool win = type == MjGame.A_Ron || type == MjGame.A_Tsumo;
-            // ロン・ツモは赤く大きく（主の文「上がれます！」と合わせて、押す所がすぐ分かるように）
+            // ロン・ツモは赤く大きく（メインのメッセージ「上がれます！」と合わせて、押す所がすぐ分かるように）
             if (actBg != null && k < actBg.Length && actBg[k] != null) actBg[k].color = win ? new Color(0.95f, 0.38f, 0.33f, 1f) : new Color(1f, 0.76f, 0.28f, 1f); // サンゴと琥珀（JtSceneBuild.UiAccent2・UiAccent）
             // 大きくした分が上の手牌の枠にかからないように、少し下げる（上の端は元と同じ 92）
             // 大きくしすぎるとはみ出して見えるので、大きさは控えめ（5%）にして、色で目立たせる
@@ -584,9 +584,9 @@ namespace JanTable
             if (callOpen && hint != null)
                 warn = hint.CallLosesYaku(shownSeat, type, game.respTileId / 4, arg, r0, r1, r2);
             if (warn) lastNoYakuMark = true;
-            // 添え書きは 2 段（役なし注意・形の名前・リーチ不可のどれも消えないように）
-            //   1 段目: 役なし注意（赤）か、リーチ不可（茶）。役なし注意のときはリーチ不可を出さない（鳴けば役が無いので、リーチの話より先）
-            //   2 段目: チーの候補が複数なら、どの 3 枚か（見本の牌もある）
+            // サブラベルは 2 行（役なし注意・形の名前・リーチ不可のどれも消えないように）
+            //   1 行目: 役なし注意（赤）か、リーチ不可（茶）。役なし注意のときはリーチ不可を出さない（鳴けば役が無いので、リーチの話より先）
+            //   2 行目: チーの候補が複数なら、どの 3 枚か（ボタンの牌の画像もある）
             string first = "";
             if (warn) first = "<color=#BF0D0D>" + MjText.BtnSubNoYaku + "</color>";
             else if (type == MjGame.A_Kyuushu) first = MjText.BtnSubKyuushu;
@@ -602,7 +602,7 @@ namespace JanTable
             bool two = first.Length > 0 && second.Length > 0;
             actSub[k].fontSize = two ? 13 : 15;
             actSub[k].text = two ? first + "\n" + second : (first.Length > 0 ? first : second);
-            // 使う牌の絵（理由の牌＋鳴く牌）
+            // 使う牌の絵（手から使う牌＋鳴く牌）
             int called = -1;
             if (type == MjGame.A_Pon || type == MjGame.A_Chi || type == MjGame.A_Minkan || type == MjGame.A_Ron) called = game.respTileId;
             if (type == MjGame.A_Tsumo) called = game.drawnId;
@@ -615,12 +615,12 @@ namespace JanTable
             if (called >= 0 && n < 4) ids[n++] = called;
             if (type == MjGame.A_Ankan || type == MjGame.A_Kakan)
             {
-                // 見本は同じ牌 4 枚（4 枚をまとめる、が分かるように）。引数は kind
+                // ボタンの牌の画像は同じ牌 4 枚（4 枚をまとめる、が分かるように）。引数は kind
                 n = 4;
                 for (int j = 0; j < 4; j++) ids[j] = arg * 4 + 1;
             }
             if (type == MjGame.A_Pass || type == A_Cancel || type == MjGame.A_Riichi || type == MjGame.A_Kyuushu) n = 0;
-            // 数の順に並べ、もらう牌（鳴く牌・上がり牌）は色を付けて目立たせる
+            // 数の順に並べ、鳴く牌・和了牌は色を付けて目立たせる
             for (int a = 1; a < n; a++)
             {
                 int v = ids[a]; int c = a;
@@ -633,12 +633,12 @@ namespace JanTable
                 Image fr = actFrame[k * 4 + j];
                 bool on = j < n;
                 if (img.gameObject.activeSelf != on) img.gameObject.SetActive(on);
-                // もらう牌（ポン・チー・明槓の鳴く牌）だけ橙の枠。ロン・ツモ・暗槓・加槓には付けない
+                // 鳴く牌（ポン・チー・明槓）だけ橙の枠。ロン・ツモ・暗槓・加槓には付けない
                 bool mark = on && called >= 0 && ids[j] == called && (type == MjGame.A_Pon || type == MjGame.A_Chi || type == MjGame.A_Minkan);
                 if (fr.gameObject.activeSelf != mark) fr.gameObject.SetActive(mark);
                 if (actDora != null && k * 4 + j < actDora.Length && actDora[k * 4 + j] != null)
                 {
-                    // 暗槓・加槓の見本は kind から作った id なので、赤 5 の印は付けない（ドラの kind だけ見る）
+                    // 暗槓・加槓のボタンの牌の画像は kind から作った id なので、赤 5 の印は付けない（ドラの kind だけ見る）
                     bool dm = on && (type == MjGame.A_Ankan || type == MjGame.A_Kakan ? doraKind[ids[j] / 4] : IsDora(ids[j]));
                     Image di = actDora[k * 4 + j];
                     if (di.gameObject.activeSelf != dm) di.gameObject.SetActive(dm);

@@ -23,22 +23,22 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 「始める」の頼み（1 つ置く）。進行役でない人が始めたいときに書く。押した人が Owner になる。
-    /// 進行役は毎フレームこれを見て、新しい頼み（通し番号が卓の「受け取った番号」より大きい）なら始める（人が足りなければ始めない）。
-    /// ネットワークのイベントと違い、進行役が替わっても頼みは残る（新しい進行役が読む）。
+    /// 「始める」のリクエスト（1 つ置く）。卓の Owner（NetTable の Owner）でない人が始めたいときに書く。押した人がこのオブジェクトの Owner になる。
+    /// 卓の Owner は毎フレームこれを見て、新しいリクエスト（通し番号が卓の「受け取った番号」より大きい）なら始める（人が足りなければ始めない）。
+    /// ネットワークのイベントと違い、卓の Owner が替わってもリクエストは残る（新しい卓の Owner が読む）。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class NetStartRequest : UdonSharpBehaviour
     {
         public JtNetApi api;
 
-        [UdonSynced] int sSerial = 0;     // 頼みの通し番号
-        [UdonSynced] int sAfterGame = 0;  // どの対局の後の頼みか（卓の対局の番号）。違えば古い頼みとして捨てる
+        [UdonSynced] int sSerial = 0;     // リクエストの通し番号
+        [UdonSynced] int sAfterGame = 0;  // どの対局の後のリクエストか（卓の対局の番号）。違えば古いリクエストとして捨てる
 
         public int GetSerial() { return sSerial; }
         public int GetAfterGame() { return sAfterGame; }
 
-        /// <summary>頼みを書く（卓の RequestStart から呼ぶ）。</summary>
+        /// <summary>リクエストを書く（卓の RequestStart から呼ぶ）。</summary>
         public void Submit(int serial, int afterGame)
         {
             api.TakeOwner(this);

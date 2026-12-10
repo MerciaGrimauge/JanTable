@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 同期（Scripts/Net）の模擬。Rules・Game・Net の .cs をそのままコンパイルし、Udon の API の層（JtNetApi.cs）だけを偽物に差し替える。Unity は使わない -->
+  <!-- 同期（Scripts/Net）のシミュレーター。Rules・Game・Net の .cs をそのままコンパイルし、Udon の API のラッパー（JtNetApi.cs）だけをフェイクに差し替える。Unity は使わない -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>

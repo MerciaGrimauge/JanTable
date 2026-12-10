@@ -23,16 +23,16 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 対局（東風戦・半荘戦・一荘戦）を最初から最後まで回す状態機械。Unity の API は使わない（純粋な計算）。
+    /// 対局（東風戦・半荘戦・一荘戦）を最初から最後まで回すステートマシン。Unity の API は使わない（純粋な計算）。
     /// ルールの判定は Scripts/Rules（MjWall・MjAgari・MjYaku・MjCalls）を呼ぶ。
     /// 進め方: StartGame → 毎フレーム Tick()。各席の手番・応答は SubmitAction を待つ。
-    /// 同じ種と同じ「操作の列」なら、同じ進行になる（乱数は MjWall の自前の xorshift だけ）。
+    /// 同じシードと同じ「操作の記録」なら、同じ進行になる（乱数は MjWall の自前の xorshift だけ）。
     /// 使い方は Scripts/Game/README.md。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MjGame : UdonSharpBehaviour
     {
-        // ---------------- 部品（Inspector でつなぐ） ----------------
+        // ---------------- 参照（Inspector で割り当てる） ----------------
         public MjWall wall;
         public MjAgari agari;
         public MjYaku yaku;
@@ -40,9 +40,9 @@ namespace JanTable
         /// <summary>局の結果の後、次の Tick で次の局へ進むか。false なら ProceedToNextRound() を待つ。</summary>
         public bool autoProceed = false;
         /// <summary>
-        /// true: 打牌の後の「応答の判定」「応答の決定」「次のツモ」を別々の Tick で進める（1 回の Tick で重い段は 1 つ）。
+        /// true: 打牌の後の「応答の判定」「応答の決定」「次のツモ」を別々の Tick で進める（1 回の Tick で重い段階は 1 つ）。
         /// その間は IsWaitingFor・CanAct・GetOptions が「待っていない」を返す。操作が届けば残りを先に済ませる。
-        /// 結果（イベントの列・rec）は false のときと同じ。false（既定）: 1 回の Tick で進める。
+        /// 結果（イベントの配列・rec）は false のときと同じ。false（既定）: 1 回の Tick で進める。
         /// 使うときは、新しい操作が無いフレームでも毎フレーム Tick を呼ぶこと（HasPendingSteps が true の間）。
         /// </summary>
         public bool splitTicks = false;
@@ -72,12 +72,12 @@ namespace JanTable
         public const int A_Chi = 9;      // 引数: 順子の先頭の kind
         public const int A_Minkan = 10;
         public const int A_Pass = 11;
-        // 卓の操作（rec* の列と QueueAction だけで使う。GetOptions には出ない）
+        // 卓の操作（rec* の操作の記録と QueueAction だけで使う。GetOptions には出ない）
         public const int A_Proceed = 12; // 局の結果から次の局へ（ProceedToNextRound）。席・引数は使わない（0）
         public const int A_EndNoPlayer = 13; // 卓の人が居なくなったので打ち切る（EndNoPlayer）。席・引数は使わない（0）
 
         // イベントの種類（evType）。各イベントは seat・a・b・c・d の 5 つの int を持つ
-        public const int E_GameStart = 1;   // seat=起家 a=種
+        public const int E_GameStart = 1;   // seat=起家 a=シード
         public const int E_RoundStart = 2;  // seat=親 a=局の番号(0 東1〜7 南4) b=本場 c=供託の本数
         public const int E_Dora = 3;        // a=ドラ表示牌の id b=何枚目(0〜)
         public const int E_Draw = 4;        // seat a=牌の id b=1 なら嶺上
@@ -121,7 +121,7 @@ namespace JanTable
         [System.NonSerialized] public int roundIndex;     // 0 東 1 局 … 7 南 4 局
         [System.NonSerialized] public int honba;
         [System.NonSerialized] public int kyotaku;        // 供託の本数（1 本 1000 点）
-        [System.NonSerialized] public int roundCounter;   // 何局目か（山の種に使う）
+        [System.NonSerialized] public int roundCounter;   // 何局目か（山のシードに使う）
         [System.NonSerialized] public int endReason;      // 終局の理由（End_*）
         [System.NonSerialized] public int nextRoundIndex;
         [System.NonSerialized] public int nextHonba;
@@ -171,7 +171,7 @@ namespace JanTable
         [System.NonSerialized] public int[] respChiN;
         [System.NonSerialized] int kakanSeat;
 
-        // 分けた段（splitTicks）
+        // 分けた段階（splitTicks）
         const int PS_Responses = 1; // 打牌（加槓）への応答の判定
         const int PS_Resolve = 2;   // 応答の決定（ロン・鳴き・途中流局・荒牌流局）
         const int PS_Draw = 3;      // 次の人のツモ
@@ -194,7 +194,7 @@ namespace JanTable
         [System.NonSerialized] public int optSeat;
         [System.NonSerialized] public int[] optType;      // A_*
         [System.NonSerialized] public int[] optArg;       // SubmitAction に渡す引数
-        [System.NonSerialized] public int[] optReason;    // i*4 + j。理由の牌の id（ポンなら同じ牌 2 枚・チーなら残りの 2 枚・カンなら 4 枚/1 枚）。無しは -1
+        [System.NonSerialized] public int[] optReason;    // i*4 + j。手から使う牌の id（ポンなら同じ牌 2 枚・チーなら残りの 2 枚・カンなら 4 枚/1 枚）。無しは -1
         [System.NonSerialized] public int[] optInfoA;     // ロン・ツモ: 翻。九種九牌: 么九牌の種類の数。加槓: 副露の番号
         [System.NonSerialized] public int[] optInfoB;     // ロン・ツモ: 符
         [System.NonSerialized] public int[] optInfoC;     // ロン・ツモ: もらえる点（本場・供託を含む。裏ドラは含まない）
@@ -206,7 +206,7 @@ namespace JanTable
         [System.NonSerialized] public int[] optYakuId;
         [System.NonSerialized] public int[] optYakuHan;
 
-        // ---------------- イベントの列 ----------------
+        // ---------------- イベントの配列 ----------------
         [System.NonSerialized] public int evCount;
         [System.NonSerialized] public int[] evType;
         [System.NonSerialized] public int[] evSeat;
@@ -215,7 +215,7 @@ namespace JanTable
         [System.NonSerialized] public int[] evC;
         [System.NonSerialized] public int[] evD;
 
-        // ---------------- 席の操作の記録（受け付けた物だけ）・再生用の列 ----------------
+        // ---------------- 席の操作の記録（受け付けた物だけ）・再生用の記録 ----------------
         [System.NonSerialized] public int logCount;
         [System.NonSerialized] public int[] logSeat;
         [System.NonSerialized] public int[] logType;
@@ -227,8 +227,8 @@ namespace JanTable
         [System.NonSerialized] int[] qArg;
         [System.NonSerialized] public int queueRejected;  // 再生で合わなかった操作の数（0 でなければ食い違い）
 
-        // ---------------- 全部の操作の記録（席の操作・卓の操作。同期で送る列） ----------------
-        // 受け付けた順。同じ StartGame の引数で、この列を別の MjGame に QueueAction で入れると同じ進行になる。
+        // ---------------- 全部の操作の記録（席の操作・卓の操作。同期で送る記録） ----------------
+        // 受け付けた順。同じ StartGame の引数で、この記録を別の MjGame に QueueAction で入れると同じ進行になる。
         [System.NonSerialized] public int recCount;
         [System.NonSerialized] public int[] recSeat;
         [System.NonSerialized] public int[] recType;
@@ -327,7 +327,7 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 対局を始める。4 席とも人の席。firstDealer は起家（0〜3）。同じ引数と同じ操作の列なら同じ進行になる。
+        /// 対局を始める。4 席とも人の席。firstDealer は起家（0〜3）。同じ引数と同じ操作の記録なら同じ進行になる。
         /// </summary>
         public void StartGame(int seed, int firstDealer)
         {
@@ -429,12 +429,12 @@ namespace JanTable
         // 毎フレーム
         // =====================================================================
 
-        /// <summary>1 フレームに 1 回呼ぶ。QueueAction で積まれた操作を入れ、分けた段を進める。席の手番では何もしない（SubmitAction を待つ）。</summary>
+        /// <summary>1 フレームに 1 回呼ぶ。QueueAction で積まれた操作を入れ、分けた段階を進める。席の手番では何もしない（SubmitAction を待つ）。</summary>
         public void Tick()
         {
             if (!inited) return;
-            // 分けた段（打牌の後の応答の判定・応答の決定・次のツモ）が残っていれば、1 回の Tick で 1 段だけ進める。
-            // 積まれた操作があるときは、残りの段を全部済ませてから入れる（ApplyQueued の中）
+            // 分けた段階（打牌の後の応答の判定・応答の決定・次のツモ）が残っていれば、1 回の Tick で 1 段階だけ進める。
+            // 積まれた操作があるときは、残りの段階を全部済ませてから入れる（ApplyQueued の中）
             if (pendStage != 0 && qCount == 0) { RunPendingStep(); return; }
             ApplyQueued();
             if (pendStage != 0) return;
@@ -442,9 +442,9 @@ namespace JanTable
             if (!splitTicks) FlushPending();
         }
 
-        // ---------------- 分けた段（splitTicks） ----------------
+        // ---------------- 分けた段階（splitTicks） ----------------
 
-        /// <summary>まだ済んでいない段があるか（splitTicks のとき、打牌の後の応答の判定・応答の決定・次のツモ）。あれば次の Tick で進む。</summary>
+        /// <summary>まだ済んでいない段階があるか（splitTicks のとき、打牌の後の応答の判定・応答の決定・次のツモ）。あれば次の Tick で進む。</summary>
         public bool HasPendingSteps()
         {
             return pendStage != 0;
@@ -469,7 +469,7 @@ namespace JanTable
             pendStage = PS_Draw;
         }
 
-        /// <summary>残っている段を 1 つ進める。</summary>
+        /// <summary>残っている段階を 1 つ進める。</summary>
         void RunPendingStep()
         {
             int st = pendStage;
@@ -479,7 +479,7 @@ namespace JanTable
             else if (st == PS_Draw) DoDraw(pendDrawSeat, false);
         }
 
-        /// <summary>残っている段を全部済ませる（分けない場合と同じ所まで進める）。</summary>
+        /// <summary>残っている段階を全部済ませる（分けない場合と同じ所まで進める）。</summary>
         void FlushPending()
         {
             int guard = 0;
@@ -504,7 +504,7 @@ namespace JanTable
 
         /// <summary>
         /// 対局の途中で、卓の人が全員居なくなったので打ち切る（その時の点で順位を出す）。rec* に A_EndNoPlayer として積む。
-        /// 人が居なくなったかは呼ぶ側（NetTable の進行役）が決める。対局中でなければ false。
+        /// 人が居なくなったかは呼ぶ側（卓の Owner）が決める。対局中でなければ false。
         /// </summary>
         public bool EndNoPlayer()
         {
@@ -553,7 +553,7 @@ namespace JanTable
 
         /// <summary>
         /// 時間切れの操作をする: GetDefaultAction の操作を SubmitAction で入れる（rec* にふつうの操作として積まれる）。
-        /// 受け付けられたら true。進行役が呼ぶ（いつ呼ぶか・秒数は Net・Table の側で決める）。
+        /// 受け付けられたら true。卓の Owner が呼ぶ（いつ呼ぶか・秒数は Net・Table の側で決める）。
         /// </summary>
         public bool SubmitDefaultAction(int seat)
         {
@@ -574,13 +574,13 @@ namespace JanTable
 
         /// <summary>
         /// 人の操作を受ける。今その席が出せる操作（GetOptions の一覧）にあれば実行して true。
-        /// 受け付けた操作は log* に積まれる（同期でほかのクライアントへ送る列）。
+        /// 受け付けた操作は log* に積まれる（同期でほかのクライアントへ送る記録）。
         /// 引数が要らない操作（ツモ・ロン・ポン・明槓・九種九牌・何もしない）は arg を見ない。
         /// </summary>
         public bool SubmitAction(int seat, int type, int arg)
         {
             if (!inited || seat < 0 || seat > 3) return false;
-            // 分けた段が残っていれば先に済ませる（進行役で、席の人の操作が届いたときなど）
+            // 分けた段階が残っていれば先に済ませる（卓の Owner で、席の人の操作が届いたときなど）
             if (pendStage != 0) FlushPending();
             if (!CanAct(seat)) return false;
             // 確かめる操作の種類だけを数える。ほかの種類の重い計算（ツモ・ロンの役の評価、リーチの待ち）を省く。
@@ -620,7 +620,7 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 見学者などの再生用。送られてきた人の操作を列に積み、その席の番が来たら Tick が SubmitAction する。
+        /// 見学者などの再生用。送られてきた人の操作をキューに積み、その席の手番が来たら Tick が SubmitAction する。
         /// 合わなかった操作は捨てて queueRejected を増やす。
         /// </summary>
         public void QueueAction(int seat, int type, int arg)
@@ -710,7 +710,7 @@ namespace JanTable
 
         /// <summary>
         /// 今その席が出せる操作の一覧を opt* に入れて、数を返す（出せなければ 0）。
-        /// 理由の情報: optReason（ポンの 2 枚など）・optInfoA〜C（翻・符・点）・optWaits（リーチ後の待ち）・optYaku*（ロン・ツモの役）。
+        /// 操作ごとの付帯情報: optReason（ポンの 2 枚など）・optInfoA〜C（翻・符・点）・optWaits（リーチ後の待ち）・optYaku*（ロン・ツモの役）。
         /// </summary>
         [System.NonSerialized] int optOnly; // 0 は全部（表示用）。SubmitAction が確かめる操作の種類 + 1 を入れる（既定値 0 で全部になるように +1）
 
@@ -775,7 +775,7 @@ namespace JanTable
                             if (!ok) continue;
                             int o = AddOpt(A_Riichi, id);
                             optReason[o * 4] = id;
-                            if (optFor >= 0) continue; // 操作の確かめ（SubmitAction）では待ちの一覧は要らない
+                            if (optFor >= 0) continue; // 操作の確認（SubmitAction）では待ちの一覧は要らない
                             tc[k]--;
                             agari.CalcWaits(tc);
                             tc[k]++;
@@ -1489,7 +1489,7 @@ namespace JanTable
         }
 
         // =====================================================================
-        // 小さな部品
+        // 小さなヘルパー
         // =====================================================================
 
         /// <summary>その席の手の中の kind ごとの枚数を dst[34] に入れる。</summary>

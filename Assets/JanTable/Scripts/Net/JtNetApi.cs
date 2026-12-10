@@ -25,9 +25,9 @@ using VRC.Udon.Common.Interfaces;
 namespace JanTable
 {
     /// <summary>
-    /// VRChat のネットワークの API の薄い層。Net の他のスクリプトは、Networking・VRCPlayerApi・Time を直接使わず、これを通す。
-    /// .NET の模擬（Tests/NetSim）では、同じ名前と同じメソッドの偽物に差し替えて、Net の .cs をそのままコンパイルする。
-    /// このファイルだけは .NET の模擬に入れない。
+    /// VRChat のネットワークの API の薄いラッパー。Net の他のスクリプトは、Networking・VRCPlayerApi・Time を直接使わず、これを通す。
+    /// .NET のシミュレーター（Tests/NetSim）では、同じ名前と同じメソッドのスタブに差し替えて、Net の .cs をそのままコンパイルする。
+    /// このファイルだけは .NET のシミュレーターに入れない。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class JtNetApi : UdonSharpBehaviour
@@ -40,8 +40,8 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 同期が落ち着いたか。入った直後は、マスターや持ち主の情報が届く前に自分をマスター・持ち主と取り違えることがある。
-        /// 落ち着く前は持ち主の処理をしない。
+        /// 同期が落ち着いたか。入った直後は、マスターや Owner の情報が届く前に自分をマスター・Owner と取り違えることがある。
+        /// 落ち着く前は Owner の処理をしない。
         /// </summary>
         public bool NetworkSettled() { return Networking.IsNetworkSettled; }
 
@@ -50,7 +50,7 @@ namespace JanTable
             return Networking.IsOwner(b.gameObject);
         }
 
-        /// <summary>その物の Owner のプレイヤーの番号（取れなければ 0）。</summary>
+        /// <summary>そのオブジェクトの Owner のプレイヤーの番号（取れなければ 0）。</summary>
         public int OwnerId(UdonSharpBehaviour b)
         {
             VRCPlayerApi p = Networking.GetOwner(b.gameObject);
@@ -72,7 +72,7 @@ namespace JanTable
             return Utilities.IsValid(VRCPlayerApi.GetPlayerById(id));
         }
 
-        /// <summary>その物の Owner のクライアントで、引数なしの public メソッドを呼ぶ（届かないこともある）。</summary>
+        /// <summary>そのオブジェクトの Owner のクライアントで、引数なしの public メソッドを呼ぶ（届かないこともある）。</summary>
         public void SendToOwner(UdonSharpBehaviour b, string method)
         {
             b.SendCustomNetworkEvent(NetworkEventTarget.Owner, method);
@@ -96,7 +96,7 @@ namespace JanTable
             return Networking.GetServerTimeInMilliseconds();
         }
 
-        /// <summary>対局の種。</summary>
+        /// <summary>対局のシード。</summary>
         public int RandomSeed()
         {
             return Random.Range(1, 2000000000);

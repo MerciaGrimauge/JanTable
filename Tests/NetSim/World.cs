@@ -17,14 +17,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// 模擬の世界: クライアント（プレイヤー）・物の Owner・Manual 同期（RequestSerialization → 遅れて OnDeserialization）・ネットワークのイベント・抜ける・後から来る。
-// VRChat に寄せた点:
+// シミュレーターの World: クライアント（プレイヤー）・オブジェクトの Owner・Manual 同期（RequestSerialization → 遅れて OnDeserialization）・ネットワークのイベント・抜ける・後から来る。
+// VRChat に合わせた点:
 //   - Owner でないクライアントの RequestSerialization は捨てる。Owner には自分の同期は届かない。
-//   - 同じ物への同期は、送った順に届く（同じ送り手の間）。途中の状態は飛ばされることがある（まとめて最後だけ届く）。
-//   - 物ごとに届く遅れは別（卓と区切りの物の届く順は決まらない）。
-//   - 抜けた人の物は、残った中で一番古い人（master）に移る。
-//   - 後から来た人には、各物の最後に送られた状態が届く。
-// 寄せていない点: Owner の移動は全員に同時に見える（実際は遅れ・取り合いがある）。帯域の制限・送れなかった場合は無い。
+//   - 同じオブジェクトへの同期は送った順に届く（同じ送り手の間）。途中の状態は飛ばされることがある（まとめて最後だけ届く）。
+//   - オブジェクトごとに届く遅れは別（卓とチャンクのオブジェクトの届く順は決まらない）。
+//   - 抜けた人のオブジェクトは残った中でインスタンスに最も長く居る人（マスター）に移る。
+//   - 後から来た人には各オブジェクトの最後に送られた状態が届く。
+// 合わせていない点: Owner の移動は全員に同時に見える（実際は遅れ・取り合いがある）。帯域の制限・送れなかった場合は無い。
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -41,8 +41,8 @@ public class NetSimClient
     public NetSeat[] seats;
     public NetLogChunk[] chunks;
     public NetStartRequest startReq;
-    public UdonSharpBehaviour[] objs; // 0 卓・1〜4 席・5〜 区切り・最後 「始める」の頼み
-    // 模擬のプレイヤー
+    public UdonSharpBehaviour[] objs; // 0 卓・1〜4 席・5〜 チャンク・最後 「始める」のリクエスト
+    // シミュレーターのプレイヤー
     public int wantSeat = -1;
     public bool idle;               // 何もしない（座ったまま操作しない）
     public bool lateJoiner;         // 対局の途中で来た人
@@ -58,14 +58,14 @@ public class NetSimWorld
     public int nextPid = 1;
     public int chunkObjs = 32;
     public double minDelay = 0.05, maxDelay = 0.5;
-    public double coalesceProb = 0.3;   // 届く時に、同じ物の新しい状態が待っていれば古い方を飛ばす確率
+    public double coalesceProb = 0.3;   // 届く時に、同じオブジェクトの新しい状態が待っていれば古い方を飛ばす確率
     public double eventLossProb = 0.1;  // ネットワークのイベントが届かない確率
     public double frameSkipProb = 0.05; // そのクライアントのフレームが遅れる確率
-    public int serverMsBase = 2147483647 - 200000; // サーバーの時刻が途中で int を一周する
+    public int serverMsBase = 2147483647 - 200000; // サーバーの時刻が途中で int の範囲を一周する
     public int rules = 0;
     public float roundEndSec = 0.3f, absentDelay = 0.5f, turnTimeMulti = 60f;
     public bool useSplit = true;
-    public static int minPlayers = 0; // 0 は NetTable の既定のまま。テストが効くかの確認用（引数 min3）
+    public static int minPlayers = 0; // 0 は NetTable の既定のまま。テストが問題を検出できるかの確認用（引数 min3）
 
     Dictionary<int, int> owner = new Dictionary<int, int>();
     Dictionary<object, int> objIds = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
@@ -118,7 +118,7 @@ public class NetSimWorld
         c.game = MakeGame();
         c.api = new JtNetApi { world = this, client = c };
         c.table = new NetTable { game = c.game, api = c.api, roundEndSeconds = roundEndSec, absentActionDelay = absentDelay, turnTimeMulti = turnTimeMulti };
-        c.table.defaultRules = rules; // mode（JtMode）は null のまま。進行役が始めるときに defaultRules を写す
+        c.table.defaultRules = rules; // mode（JtMode）は null のまま。卓の Owner が始めるときに defaultRules を写す
         c.table.useSplitTicks = useSplit;
         if (minPlayers > 0) c.table.minPlayersToStart = minPlayers;
         c.startReq = new NetStartRequest { api = c.api };
@@ -141,12 +141,12 @@ public class NetSimWorld
             if (first) owner[i] = c.pid;
         }
         clients.Add(c);
-        // 後から来た人には、各物の最後の状態が届く
+        // 後から来た人には各オブジェクトの最後の状態が届く
         foreach (var kv in lastSnap) Enqueue(c, kv.Key, kv.Value, null);
         return c;
     }
 
-    /// <summary>抜ける。持っていた物は master に移る。</summary>
+    /// <summary>抜ける。持っていたオブジェクトは master に移る。</summary>
     public void Leave(NetSimClient c)
     {
         c.alive = false;
@@ -161,7 +161,7 @@ public class NetSimWorld
         double d = minDelay + rng.NextDouble() * (maxDelay - minDelay);
         double at = now + d;
         var key = (to.pid, obj);
-        if (snap != null && lastAt.TryGetValue(key, out var prev) && at < prev) at = prev; // 同じ物は送った順に届く
+        if (snap != null && lastAt.TryGetValue(key, out var prev) && at < prev) at = prev; // 同じオブジェクトは送った順に届く
         if (snap != null) lastAt[key] = at;
         inflight.Add(new Msg { at = at, order = msgOrder++, to = to, obj = obj, snap = snap, method = method, from = from });
     }

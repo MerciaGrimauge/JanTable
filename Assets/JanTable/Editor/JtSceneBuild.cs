@@ -106,7 +106,7 @@ namespace JanTable.EditorTools
             foreach (var guid in AssetDatabase.FindAssets("t:MonoScript", new[] { ScriptRoot }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                // .cs には触らない。プログラムアセットが無い物（新しく足された物）だけ作る
+                // .cs には触らない。プログラムアセットが無いスクリプト（新しく足されたスクリプト）の分だけ作る
                 var ms = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
                 var cls = ms != null ? ms.GetClass() : null;
                 if (cls == null || !cls.IsSubclassOf(typeof(UdonSharpBehaviour))) continue;
@@ -180,7 +180,7 @@ namespace JanTable.EditorTools
             mats["TurnMark"] = Mat("TurnMark", new Color(1f, 0.85f, 0.2f), null);
             mats["TurnMark"].EnableKeyword("_EMISSION");
             mats["TurnMark"].SetColor("_EmissionColor", new Color(1f, 0.75f, 0.1f) * 1.5f);
-            // 対象の捨て牌の下の光（ボタンの見本の橙 (1, 0.45, 0.05) と同じ色）
+            // 対象の捨て牌の下の光（ボタンの牌の画像の橙の枠（actFrame）の (1, 0.45, 0.05) と同じ色）
             mats["RespGlow"] = Mat("RespGlow", new Color(1f, 0.45f, 0.05f), null);
             mats["RespGlow"].EnableKeyword("_EMISSION");
             mats["RespGlow"].SetColor("_EmissionColor", new Color(1f, 0.45f, 0.05f) * 1.6f);
@@ -201,7 +201,7 @@ namespace JanTable.EditorTools
                 mats[k].SetFloat("_Glossiness", 0.15f);
         }
 
-        // 吹き出しの角の丸い形（白、角の半径 24 px）を Materials に PNG で作り、スプライト（9 スライス）として読む
+        // 吹き出しの角の丸い形（白、角の半径 24 px）を Materials に PNG で作り、スプライト（9 スライス）として読み込む
         private static Sprite RoundSprite()
         {
             string p = MatDir + "/BubbleRound.png";
@@ -316,22 +316,22 @@ namespace JanTable.EditorTools
 
         // ---- UI の色（平らで半透明の暗いパネル）
         // 暗い色は全部を紺がかった 1 系統にし、濃さだけで分ける
-        static readonly Color UiPanel = new Color(0.09f, 0.11f, 0.15f, 0.80f);      // 板（卓と人が透ける）
-        static readonly Color UiHeader = new Color(0.20f, 0.23f, 0.30f, 1f);        // 見出しの帯（本文の地と見分ける。ガイドブックの帯・待ちの板の見出し）
-        static readonly Color UiPanelSolid = new Color(0.09f, 0.11f, 0.15f, 1f); // 奥が透けては困る板（結果の紙・ガイドブック・カットイン・待ちの板）
-        // 文字や牌の後ろの板が透けて奥の物と混ざらないよう、帯・名札・手牌の後ろは不透明。背景の大きな板（UiPanel）だけ半透明
-        static readonly Color UiBand = new Color(0.12f, 0.14f, 0.18f, 1f);          // 帯・名札
-        static readonly Color UiBtn = new Color(0.34f, 0.40f, 0.52f, 0.98f);        // ふつうのボタン（板との差が分かる明るさ）
+        static readonly Color UiPanel = new Color(0.09f, 0.11f, 0.15f, 0.80f);      // パネル（卓と人が透ける）
+        static readonly Color UiHeader = new Color(0.20f, 0.23f, 0.30f, 1f);        // ヘッダー（本文の地と見分ける。ガイドブックのヘッダー・開始前のパネルの見出し）
+        static readonly Color UiPanelSolid = new Color(0.09f, 0.11f, 0.15f, 1f); // 奥が透けては困るパネル（結果のパネル・ガイドブック・カットイン・開始前のパネル）
+        // 文字や牌の後ろのパネルが透けて奥のオブジェクトと混ざらないよう、バー・ネームプレート・手牌の後ろは不透明。背景の大きなパネル（UiPanel）だけ半透明
+        static readonly Color UiBand = new Color(0.12f, 0.14f, 0.18f, 1f);          // バー・ネームプレート
+        static readonly Color UiBtn = new Color(0.34f, 0.40f, 0.52f, 0.98f);        // ふつうのボタン（パネルとの差が分かる明るさ）
         static readonly Color UiBubble = new Color(0.17f, 0.19f, 0.25f, 0.96f);     // 吹き出し（奥の暗い壁と同化しないよう少し明るく・縁取り）
         static readonly Color UiAccent = new Color(1.00f, 0.76f, 0.28f, 1f);        // 主な操作（琥珀）
         static readonly Color UiAccent2 = new Color(0.95f, 0.38f, 0.33f, 1f);       // 閉じる・上がり（サンゴ）
         static readonly Color UiText = new Color(0.95f, 0.96f, 0.97f, 1f);
         static readonly Color UiTextSub = new Color(0.72f, 0.75f, 0.80f, 1f);
-        // 角を丸める板とボタン（牌の画像・枠・ドラの印・吹き出しのしっぽ・カットインの線は丸めない）
+        // 角を丸めるパネルとボタン（牌の画像・枠・ドラの印・吹き出しのしっぽ・カットインの線は丸めない）
         static readonly string[] UiRoundNames = { "Back", "Spine", "HandBack", "ScoreBand", "Head", "StatusBack", "Result", "IdleBack", "LineupBack", "NamesBack", "Plate", "Bubble", "Prev", "Next", "Close", "GuideButton", "GuideBookButton", "Act_", "StartButton", "Lineup_", "NextButton", "ModeBack", "ModeButton" };
 
-        // 3D の物（人の頭・帯の板）より常に手前に描く UI のマテリアル（UI/Default の unity_GUIZTestMode を Always に）。
-        // 板の文字が 3D の物の後ろに回って切れるのを防ぐ
+        // 3D のオブジェクト（人の頭・カットインのパネル）より常に手前に描く UI のマテリアル（UI/Default の unity_GUIZTestMode を Always に）。
+        // パネルの文字が 3D のオブジェクトの後ろに回って切れるのを防ぐ
         private static Material overlayMat;
         private static void ApplyOverlay(Transform root)
         {
@@ -339,8 +339,8 @@ namespace JanTable.EditorTools
             {
                 string p = MatDir + "/UiOverlay.mat";
                 overlayMat = AssetDatabase.LoadAssetAtPath<Material>(p);
-                // UI/Default の unity_GUIZTestMode は Canvas の側で上書きされ、Always にしても 3D の物に隠れるので、
-                // 奥行きの判定を Always に固定した自作のシェーダー（Assets/JanTable/Shaders/UIOverlay.shader）
+                // UI/Default の unity_GUIZTestMode は Canvas の側で上書きされ、Always にしても 3D のオブジェクトに隠れるので、
+                // 深度テストを Always に固定した自作のシェーダー（Assets/JanTable/Shaders/UIOverlay.shader）
                 var sh = Shader.Find("JanTable/UIOverlay");
                 if (sh == null) { Log.Append("[注意] JanTable/UIOverlay が無い。UI/Default にする\n"); sh = Shader.Find("UI/Default"); }
                 if (overlayMat == null) { overlayMat = new Material(sh); AssetDatabase.CreateAsset(overlayMat, p); }
@@ -466,8 +466,8 @@ namespace JanTable.EditorTools
             }
             foreach (var tr in room.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ContributeGI);
-            // 光はベイク: 部屋と卓はライトマップ、動く物（牌・人）はライトプローブ。平行光は Mixed（Subtractive）で、
-            // 動く物の光と影だけリアルタイムに残す。卓の上の点光源は Baked（リアルタイムのままでは、範囲の全部の物にもう 1 回の描画がかかる）
+            // 光はベイク: 部屋と卓はライトマップ、動くオブジェクト（牌・人）はライトプローブ。平行光源は Mixed（Subtractive）で、
+            // 動くオブジェクトの光と影だけリアルタイムに残す。卓の上の点光源は Baked（リアルタイムのままでは、範囲の全部のオブジェクトにもう 1 回の描画がかかる）
             var lightGo = new GameObject("Directional Light");
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
@@ -477,8 +477,8 @@ namespace JanTable.EditorTools
             light.lightmapBakeType = LightmapBakeType.Mixed;
             light.shadowStrength = 0.6f;
             lightGo.transform.rotation = Quaternion.Euler(62f, -30f, 0f);
-            // 既定の影の距離 75 m は部屋（7.2 m 四方）に対して広く、影の解像度が足りない（髪や服にまだらの影が出る）。12 m に縮める（全部の品質の段）。
-            // 面の向きのずれ（normal bias）も上げて、髪の房の細かい影の縞を減らす
+            // 既定の影の距離 75 m は部屋（7.2 m 四方）に対して広く、影の解像度が足りない（髪や服にまだらの影が出る）。12 m に縮める（全部の品質レベル）。
+            // 法線バイアス（normal bias）も上げて、髪の房の細かい影の縞を減らす
             light.shadowNormalBias = 0.6f;
             // 影の距離（QualitySettings）は VRChat ではクライアントの設定になることがあるので、ライトの設定（ワールドと一緒に運ばれる）でも影の解像度を上げる
             light.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
@@ -492,13 +492,13 @@ namespace JanTable.EditorTools
             lamp.shadows = LightShadows.Soft; // ベイクの影（卓の下・イスの影）。リアルタイムの重さにはならない
             lamp.lightmapBakeType = LightmapBakeType.Baked;
             lamp.transform.position = new Vector3(0, 1.9f, 0);
-            // 補いの光（ベイクだけ・影なし）: ベイクでは単色の環境光が壁と天井に遮られ、平行光の当たらない側の壁が暗くなる。
-            // 平行光と反対の向きから弱く当てて補う
+            // 補助光（ベイクだけ・影なし）: ベイクでは単色の環境光が壁と天井に遮られ、平行光源の当たらない側の壁が暗くなる。
+            // 平行光源と反対の向きから弱く当てて補う
             var fill = new GameObject("FillLight").AddComponent<Light>();
             fill.type = LightType.Directional; fill.intensity = FillIntensity; fill.color = new Color(0.95f, 0.95f, 1f);
             fill.shadows = LightShadows.None; fill.lightmapBakeType = LightmapBakeType.Baked;
             fill.transform.rotation = Quaternion.Euler(35f, 150f, 0f);
-            // 下から上へ向けた補いの光（ベイクだけ・影なし）: 天井の端と照明の笠の下の面が黒に近くならないよう、環境光の代わりに当てる
+            // 下から上へ向けた補助光（ベイクだけ・影なし）: 天井の端と照明の笠の下の面が黒に近くならないよう、環境光の代わりに当てる
             var fillUp = new GameObject("FillLightUp").AddComponent<Light>();
             fillUp.type = LightType.Directional; fillUp.intensity = FillIntensity * 0.7f; fillUp.color = new Color(1f, 0.95f, 0.88f);
             fillUp.shadows = LightShadows.None; fillUp.lightmapBakeType = LightmapBakeType.Baked;
@@ -578,7 +578,7 @@ namespace JanTable.EditorTools
             table.clipAgari = Clip("agari_fanfare.wav");
             table.clipTurn = Clip("turn_ping.wav");
 
-            // 同期（Scripts/Net/README.md）: 卓 1・席 4・区切り（NetLogChunk）はそれぞれ別の GameObject、JtNetApi は 1 つ
+            // 同期（Scripts/Net/README.md）: 卓 1・席 4・チャンク（NetLogChunk）はそれぞれ別の GameObject、JtNetApi は 1 つ
             var netRoot = new GameObject("Net").transform;
             var api = Add<JtNetApi>("JtNetApi", netRoot);
             var net = Add<NetTable>("NetTable", netRoot);
@@ -588,7 +588,7 @@ namespace JanTable.EditorTools
                 nseats[s] = Add<NetSeat>("NetSeat_" + s, netRoot);
                 nseats[s].table = net; nseats[s].api = api; nseats[s].seatIndex = s;
             }
-            // 区切り 48 個（ChunkSize 128 × 49 = 6,272 件）。一荘戦の記録（rec）が収まる数
+            // チャンク 48 個（ChunkSize 128 × 49 = 6,272 件）。一荘戦の記録（rec）が収まる数
             var chunks = new NetLogChunk[48];
             for (int k = 0; k < chunks.Length; k++)
             {
@@ -596,7 +596,7 @@ namespace JanTable.EditorTools
                 chunks[k].table = net;
             }
             net.game = game; net.seats = nseats; net.chunks = chunks; net.api = api;
-            // 組み合わせの頼み（進行役でない人の「始める」。別の GameObject に 1 つ）
+            // 開始のリクエスト（卓の Owner でない人の「始める」。別の GameObject に 1 つ）
             var sreq = Add<NetStartRequest>("NetStartRequest", netRoot);
             sreq.api = api;
             net.startRequest = sreq;
@@ -652,7 +652,7 @@ namespace JanTable.EditorTools
             // ドラ表示牌の横の小さな「ドラ」の印（文は足さない）
             var dl = new GameObject("DoraLabel").transform;
             dl.SetParent(tableRoot, false);
-            // 札は「ドラ表示」（ドラそのものは手牌とボタンの牌の印で示す）
+            // ラベルは「ドラ表示」（ドラそのものは手牌とボタンの牌の印で示す）
             // 山の上の、伏せた牌 2 枚分（53 mm）に収まる長さ（MjTileView.PlaceDoraLabel）で、読める大きさにする
             var dlc = Canvas("DoraCanvas", dl, new Vector2(76, 26), 0.0007f, false);
             Img("Back", dlc.transform, Vector2.zero, new Vector2(76, 26), new Color(0.75f, 0.1f, 0.1f, 0.9f)).raycastTarget = false;
@@ -690,7 +690,7 @@ namespace JanTable.EditorTools
 
                 var an = new GameObject("PanelAnchor_" + s).transform;
                 an.SetParent(tableRoot, false);
-                an.position = SeatPos(s, new Vector3(0, 0.795f, -0.50f)); // 座った目の高さから河の 3 段目が見えるように下げる（上の帯の分だけさらに 1.5 cm）
+                an.position = SeatPos(s, new Vector3(0, 0.795f, -0.50f)); // 座ったときの目の高さから河の 3 段目が見えるように下げる（上のスコアバーの分だけさらに 1.5 cm）
                 an.rotation = SeatRot(s) * Quaternion.Euler(45f, 0, 0);
                 anchors[s] = an;
 
@@ -719,7 +719,7 @@ namespace JanTable.EditorTools
             table.cutin = BuildCutin(tableRoot);
 
             BuildPanel(panel, game, table, input, anchors, tableRoot);
-            // 卓のモード（インスタンスのオーナーが決める。ボタンは組み合わせの板の下）
+            // 卓のモード（インスタンスのオーナーが決める。ボタンは Lineup のパネルの下）
             modeC = Add<JtMode>("JtMode", tableRoot);
             modeC.table = table;
             table.mode = modeC;
@@ -738,7 +738,7 @@ namespace JanTable.EditorTools
         }
 
         // 光のベイク。設定は Assets/JanTable/Scenes/JanTable_Lighting.lighting に書き、結果はシーンの横の JanTable/ に入る。
-        // 動く物の光はライトプローブ（部屋の格子と、卓の周りを細かく）。-bake 0 で焼かない（ライトの設定はそのまま。見た目は暗くなる）
+        // 動くオブジェクトの光はライトプローブ（部屋の格子と、卓の周りを細かく）。-bake 0 でベイクしない（ライトの設定はそのまま。見た目は暗くなる）
         const string LightingPath = "Assets/JanTable/Scenes/JanTable_Lighting.lighting";
         static float FillIntensity => float.TryParse(JtBuild.GetArg("-fill"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f) ? f : 0.35f;
         private static void BakeLighting(UnityEngine.SceneManagement.Scene scene)
@@ -802,14 +802,14 @@ namespace JanTable.EditorTools
                .Append(LightmapSettings.lightmaps.Length).Append(" 枚・ライトプローブ ").Append(pts.Count).Append('\n');
         }
 
-        // 上がりのカットイン（MjCutin）: 卓の上の斜めの帯の板（上がった人の名前と「ツモ」「ロン」の文字だけ）
+        // 上がりのカットイン（MjCutin）: 卓の上の斜めのパネル（上がった人の名前と「ツモ」「ロン」の文字だけ）
         private static MjCutin BuildCutin(Transform tableRoot)
         {
             var board = new GameObject("CutinBoard").transform;
             board.SetParent(tableRoot, false);
             board.localPosition = new Vector3(0, 1.10f, -0.3f);
             var cv = Canvas("CutinCanvas", board, new Vector2(1000, 420), 0.0007f, false);
-            cv.GetComponent<Canvas>().sortingOrder = 100; // ほかの板（結果の紙 11 など）より必ず手前に描く
+            cv.GetComponent<Canvas>().sortingOrder = 100; // ほかのパネル（結果のパネル 11 など）より必ず手前に描く
             var band = Rect("Band", cv.transform, Vector2.zero, new Vector2(1000, 420));
             var tilt = Rect("Tilt", band, Vector2.zero, new Vector2(1000, 420));
             tilt.localRotation = Quaternion.Euler(0, 0, 7f);
@@ -820,7 +820,7 @@ namespace JanTable.EditorTools
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             var who = Txt("Name", tilt, new Vector2(0, -90), new Vector2(900, 70), 44, TextAnchor.MiddleCenter, Color.white, true);
             who.horizontalOverflow = HorizontalWrapMode.Overflow;
-            ApplyOverlay(tilt); // 帯は常に手前に
+            ApplyOverlay(tilt); // バーは常に手前に
 
             var c = Add<MjCutin>("MjCutin", tableRoot); // テスト（JtTableTest）が名前で探すので、型の名前と同じにする
             c.root = board; c.band = band; c.label = label; c.nameText = who; c.tableCenter = tableRoot;
@@ -828,7 +828,7 @@ namespace JanTable.EditorTools
             return c;
         }
 
-        // ガイドブック（各自の手元に出す本。同期しない）。開くボタンは、手牌のパネルの右上と、中央の板の右下（見学者・座る前）
+        // ガイドブック（各自の手元に出す本。同期しない）。開くボタンは手牌のパネルの右上と、中央のパネルの右下（見学者・座る前）
         private static void BuildGuide(MjText textC, MjPanel panel, MjHud hud, Transform parent)
         {
             var guide = Add<MjGuide>("Guide", parent);
@@ -843,7 +843,7 @@ namespace JanTable.EditorTools
             var body = Txt("Body", t, new Vector2(0, -5), new Vector2(710, 450), 22, TextAnchor.UpperLeft, UiText, false);
             body.supportRichText = true;
             // 字の大きさはページによらず同じにする（自動の大きさではページごとに違って見える）。
-            // いちばん長いページ（役 2 翻から、16 行）が収まる大きさと行の間
+            // いちばん長いページ（役 2 翻から、16 行）が収まる大きさと行間
             body.resizeTextForBestFit = false;
             body.lineSpacing = 0.85f;
             body.verticalOverflow = VerticalWrapMode.Truncate;
@@ -857,11 +857,11 @@ namespace JanTable.EditorTools
             Txt("Label", bc.transform, Vector2.zero, new Vector2(96, 42), 22, TextAnchor.MiddleCenter, Color.white, true).text = MjText.BtnGuideClose;
             guide.root = cv;
             // （絵のページは無い）
-            // 手牌のパネルの右上（点の帯の右）に小さな「ガイド」
+            // 手牌のパネルの右上（スコアバーの右）に小さな「ガイド」
             var pcv = panel.transform.Find("PanelCanvas");
             var pg = Btn("GuideButton", pcv, new Vector2(500, 241), new Vector2(86, 50), UiBtn, gub, "Toggle");
             Txt("Label", pg.transform, Vector2.zero, new Vector2(84, 46), 20, TextAnchor.MiddleCenter, Color.white, true).text = MjText.BtnGuide;
-            // 中央の板の右下（見学者・座る前に押せる。板は見る人の方を向く）
+            // 中央のパネルの右下（見学者・座る前に押せる。パネルは見る人の方を向く）
             var bcv = hud.board.Find("BoardCanvas");
             var bg = Btn("GuideBookButton", bcv, new Vector2(320, 245), new Vector2(160, 50), UiBtn, gub, "Toggle");
             Txt("Label", bg.transform, Vector2.zero, new Vector2(156, 38), 20, TextAnchor.MiddleCenter, Color.white, true).text = MjText.BtnGuideBook;
@@ -875,11 +875,11 @@ namespace JanTable.EditorTools
             var cv = Canvas("PanelCanvas", panel.transform, new Vector2(1100, 580), 0.0005f, true);
             var t = cv.transform;
             // 並び（上から）: 手牌 → 操作のボタン → 案内 → 説明。ボタンは手牌の下（手前）に置き、卓の上の牌を隠さない
-            // 手牌の列の後ろだけ不透明（裏の卓が透けて 2 重に見えないように）、下の段は薄く
+            // 手牌の列の後ろだけ不透明（裏の卓が透けて 2 重に見えないように）、下の部分は薄く
             Img("Back", t, new Vector2(0, -20), new Vector2(1090, 220), new Color(UiPanel.r, UiPanel.g, UiPanel.b, 0.45f)).raycastTarget = false;
             Img("HandBack", t, new Vector2(0, 150), new Vector2(1090, 120), UiPanelSolid).raycastTarget = false;
-            // 手牌の列の上の帯: 4 人の点（自分から見た並び）と ▶・● の意味
-            // 帯は手牌の列より狭く（左右の席の牌を隠さないように）
+            // スコアバー: 4 人の点（自分から見た並び）と ▶・● の意味
+            // スコアバーは手牌の列より狭く（左右の席の牌を隠さないように）
             Img("ScoreBand", t, new Vector2(0, 241), new Vector2(960, 62), UiBand).raycastTarget = false; // 幅は左右の席の牌を隠さない 960 のまま
             // 本場・リーチ棒の表示で文字が長くなっても、最後の人の点数が「ガイド」のボタン（x 457〜543）の下に隠れないよう、
             // 文字の範囲をボタンの手前（右の端 405）までにし、長いときは自動で縮める（21 → 14）
@@ -907,7 +907,7 @@ namespace JanTable.EditorTools
                 var b = Btn("Act_" + k, t, new Vector2(470 - k * 134, 40), new Vector2(128, 104), UiAccent, ub, "A" + k);
                 aB[k] = b;
                 aBg[k] = (Image)b.targetGraphic;
-                // 添え書きを 2 段まで出す（役なし注意／リーチ不可 と チーの形の名前）ので、欄を上下に広げる
+                // サブラベルを 2 行まで出す（役なし注意／リーチ不可 と チーの形の名前）ので、欄を上下に広げる
                 aL[k] = Txt("Label", b.transform, new Vector2(0, 35), new Vector2(124, 36), 26, TextAnchor.MiddleCenter, Color.black, true);
                 aL[k].horizontalOverflow = HorizontalWrapMode.Overflow;
                 aS[k] = Txt("Sub", b.transform, new Vector2(0, 9), new Vector2(124, 30), 15, TextAnchor.MiddleCenter, new Color(0.2f, 0.1f, 0f), true);
@@ -917,7 +917,7 @@ namespace JanTable.EditorTools
                 aS[k].lineSpacing = 0.9f;
                 for (int j = 0; j < 4; j++)
                 {
-                    // もらう牌の橙の枠（牌の後ろに少し大きく）
+                    // 鳴く牌の橙の枠（牌の後ろに少し大きく）
                     var fr = Img("Frame" + j, b.transform, new Vector2(-45 + j * 30, -28), new Vector2(34, 44), new Color(1f, 0.45f, 0.05f, 1f));
                     fr.raycastTarget = false; fr.gameObject.SetActive(false);
                     aF[k * 4 + j] = fr;
@@ -926,7 +926,7 @@ namespace JanTable.EditorTools
                     aI[k * 4 + j] = ri;
                     aR[k * 4 + j] = ri.rectTransform;
                 }
-                // ドラの小さな印（見本の牌の右上。牌より後に作って手前に描く）
+                // ドラの小さな印（ボタンの牌の画像の右上。牌より後に作って手前に描く）
                 for (int j = 0; j < 4; j++)
                 {
                     // 白い縁の中に赤い丸。牌の右上の角に半分はみ出させて、牌の柄（5 筒の赤など）と紛れないようにする
@@ -988,7 +988,7 @@ namespace JanTable.EditorTools
         {
             var tableUb = UB(table);
             hud.game = game; hud.table = table; hud.text = textC; hud.yaku = yaku; hud.riichiStick = turnMarks;
-            // 中央の板
+            // 中央のパネル
             var board = new GameObject("Board").transform;
             board.SetParent(parent, false);
             board.position = new Vector3(0, 1.42f, 0);
@@ -999,14 +999,14 @@ namespace JanTable.EditorTools
             head.raycastTarget = false;
             hud.headGo = head.gameObject;
             hud.roundText = Txt("Round", t, new Vector2(0, 245), new Vector2(800, 64), 32, TextAnchor.MiddleCenter, Color.white, true);
-            cv.GetComponent<Canvas>().sortingOrder = 10; // 席の札・吹き出しより手前に描く
+            cv.GetComponent<Canvas>().sortingOrder = 10; // 席のネームプレート・吹き出しより手前に描く
             var stBack = Img("StatusBack", t, new Vector2(0, 158), new Vector2(820, 96), UiBand); // 見出しと重ならない（110〜206）
             stBack.raycastTarget = false;
             hud.statusBackGo = stBack.gameObject;
             hud.panelScores = panelScoresText;
             hud.statusText = Txt("Status", t, new Vector2(0, 160), new Vector2(800, 106), 32, TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.7f), true);
-            // 結果の紙は板とは別の物にする。座った人には卓の上の手前（向かいの人の頭より低い所）に傾けて置き、
-            // 見学者には板の位置に出す（MjHud が毎回置く）。板の上では向かいの人の頭に重なるため
+            // 結果のパネルは中央のパネルとは別のオブジェクトにする。座った人には卓の上の手前（向かいの人の頭より低い所）に傾けて置き、
+            // 見学者には中央のパネルの位置に出す（MjHud が毎回置く）。中央のパネルの上では向かいの人の頭に重なるため
             var resTf = new GameObject("ResultBoard").transform;
             resTf.SetParent(parent, false);
             resTf.position = new Vector3(0, 1.36f, 0);
@@ -1017,19 +1017,19 @@ namespace JanTable.EditorTools
             res.raycastTarget = false;
             hud.resultGo = res.gameObject;
             hud.resultTf = resTf;
-            // 開始前の板の後ろ全体（見出し〜組み合わせ。隙間から奥の席の札がのぞかないように。始めるボタンより先に作って後ろに描く）
-            var idleBack = Img("IdleBack", t, new Vector2(0, -2), new Vector2(820, 416), UiPanelSolid); // 不透明（奥の札が透けないように）
+            // 開始前のパネルの後ろ全体（見出し〜Lineup。隙間から奥の席のネームプレートがのぞかないように。始めるボタンより先に作って後ろに描く）
+            var idleBack = Img("IdleBack", t, new Vector2(0, -2), new Vector2(820, 416), UiPanelSolid); // 不透明（奥のネームプレートが透けないように）
             idleBack.raycastTarget = false;
             idleBack.transform.SetSiblingIndex(0); // 見出し・案内の文より後ろに描く
             hud.idleBackGo = idleBack.gameObject;
             hud.resultText = Txt("ResultText", res.transform, new Vector2(0, 0), new Vector2(740, 440), 34, TextAnchor.MiddleCenter, UiText, true); // 太字で読みやすく
-            // 長い結果は紙の中に収まるように縮める（短ければ大きく、中央に）
+            // 長い結果はパネルに収まるように縮める（短ければ大きく、中央に）
             hud.resultText.resizeTextForBestFit = true;
             hud.resultText.resizeTextMinSize = 16;
             hud.resultText.resizeTextMaxSize = 34;
             hud.resultText.verticalOverflow = VerticalWrapMode.Truncate;
             hud.resultTextRt = hud.resultText.rectTransform;
-            // 上がった人の手牌と上がり牌（紙の下の段。位置は MjHud が並べる）。上がり牌の橙の枠を先に作って後ろにする
+            // 上がった人の手牌と上がり牌（結果のパネルの下部。位置は MjHud が並べる）。上がり牌の橙の枠を先に作って後ろにする
             var wf = Img("WinTileFrame", res.transform, new Vector2(0, -193), new Vector2(38, 50), new Color(1f, 0.45f, 0.05f, 1f));
             wf.raycastTarget = false; wf.gameObject.SetActive(false);
             hud.winTileFrame = wf;
@@ -1042,29 +1042,29 @@ namespace JanTable.EditorTools
                 wti[i] = ri;
             }
             hud.winTileImg = wti;
-            // 下の端が組み合わせの板（上の端 -10）に覆われないよう、高さ 80・中心 36（-4〜76）
+            // 下の端が Lineup のパネル（上の端 -10）に覆われないよう、高さ 80・中心 36（-4〜76）
             var sb = Btn("StartButton", t, new Vector2(0, 36), new Vector2(300, 80), UiAccent, tableUb, "StartGame");
             Txt("Label", sb.transform, Vector2.zero, new Vector2(290, 74), 40, TextAnchor.MiddleCenter, Color.black, true).text = MjText.BtnStart;
             hud.startBtnGo = sb.gameObject;
             hud.startBtn = sb;
             hud.startRt = (RectTransform)sb.transform;
             hud.legendText = legendTextC;
-            // 開始前の板: 座っている人の数と、始めるのにあと何人要るか（MjHud が書く）
+            // 開始前のパネル: 座っている人の数と、始めるのにあと何人要るか（MjHud が書く）
             var lu = Rect("Lineup", t, new Vector2(0, -110), new Vector2(800, 200)).gameObject;
-            Img("LineupBack", lu.transform, Vector2.zero, new Vector2(820, 200), UiPanelSolid).raycastTarget = false; // 奥の席の札が透けて重ならないように
+            Img("LineupBack", lu.transform, Vector2.zero, new Vector2(820, 200), UiPanelSolid).raycastTarget = false; // 奥の席のネームプレートが透けて重ならないように
             hud.lineupText = Txt("Names", lu.transform, new Vector2(0, 20), new Vector2(790, 130), 30, TextAnchor.MiddleCenter, Color.white, true);
             hud.lineupText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            // 卓のモードの欄（組み合わせの板の下に付ける。終局で板が動いても一緒に動く）
-            // 文字は最大 26、名前が長ければ 16 まで縮める（立った目・終局の後でも読める大きさ）。欄の高さを詰めて、終局の後の結果の板との間を空ける
-            // 幅 780（板から左右にはみ出さない）・板との間 8・角を丸める（UiRoundNames に ModeBack）・内側の余白
+            // 卓のモードの欄（Lineup のパネルの下に付ける。終局でパネルが動いても一緒に動く）
+            // 文字は最大 26、名前が長ければ 16 まで縮める（立った視点・終局の後でも読める大きさ）。欄の高さを詰めて、終局の後の結果のパネルとの間を空ける
+            // 幅 780（パネルから左右にはみ出さない）・パネルとの間 8・角を丸める（UiRoundNames に ModeBack）・内側の余白
             var md = Rect("ModeRow", lu.transform, new Vector2(0, -154), new Vector2(780, 88)).gameObject; // 高さ 88（上下が詰まらず、文字が小さくならない）
             Img("ModeBack", md.transform, Vector2.zero, new Vector2(780, 88), UiPanelSolid).raycastTarget = false;
             // モードと局の数のボタン 2 つを右に縦に並べ、文は左に広く（文 -380〜180・ボタン 196〜376）
             hud.modeText = Txt("ModeText", md.transform, new Vector2(-100, 0), new Vector2(560, 80), 28, TextAnchor.MiddleLeft, UiText, true);
             hud.modeText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            hud.modeText.verticalOverflow = VerticalWrapMode.Truncate; // はみ出しを許すと、最良の大きさに縮める設定が効かず、折れた行が欄の外へ出る
+            hud.modeText.verticalOverflow = VerticalWrapMode.Truncate; // はみ出しを許すと、Best Fit の設定が効かず、折れた行が欄の外へ出る
             hud.modeText.resizeTextForBestFit = true; hud.modeText.resizeTextMinSize = 16; hud.modeText.resizeTextMaxSize = 26;
-            // ボタンは高さ 32・上下に約 10 px（下のボタンが帯の縁に付いて見えないように）
+            // ボタンは高さ 32・上下に約 10 px（下のボタンがモードの行の背景（ModeBack）の縁に付いて見えないように）
             var mb = Btn("ModeButton", md.transform, new Vector2(286, 18), new Vector2(180, 32), UiBtn, UB(modeC), "Toggle");
             hud.modeBtn = mb;
             hud.modeBtnLabel = Txt("Label", mb.transform, Vector2.zero, new Vector2(170, 30), 24, TextAnchor.MiddleCenter, UiText, true);
@@ -1081,11 +1081,11 @@ namespace JanTable.EditorTools
             hud.mode = modeC;
             hud.lineupGo = lu;
             hud.lineupRt = (RectTransform)lu.transform;
-            // 局の始まりの表示（「東 2 局」を短く大きく。板より下、卓の上の方に）
+            // 局の始まりの表示（「東 2 局」を短く大きく。中央のパネルより下、卓の上の方に）
             var bn = new GameObject("Banner").transform;
             bn.SetParent(board, false);
             bn.localPosition = new Vector3(0, -0.12f, 0); // 約 1.30 m。席 0 の人の頭（上 1.33 m）の後ろに立って見ても隠れない
-            // 座った目で左右の席の手前の物と重ならないよう、幅 400 px（0.28 m。中心から ±0.14 m）・文字 84
+            // 座った視点で左右の席の手前のオブジェクトと重ならないよう、幅 400 px（0.28 m。中心から ±0.14 m）・文字 84
             var bnc = Canvas("BannerCanvas", bn, new Vector2(400, 130), 0.0007f, false);
             bnc.GetComponent<Canvas>().sortingOrder = 12;
             Img("Back", bnc.transform, Vector2.zero, new Vector2(400, 130), UiPanelSolid).raycastTarget = false;
@@ -1122,14 +1122,14 @@ namespace JanTable.EditorTools
             Txt("Label", nb.transform, Vector2.zero, new Vector2(250, 64), 32, TextAnchor.MiddleCenter, Color.black, true).text = MjText.BtnNext;
             hud.nextBtnGo = nb.gameObject;
 
-            // 席の札（名前と点数）
+            // 席のネームプレート（名前と点数）
             var sc = new Text[4]; var btf = new Transform[4];
             var plates = new Image[4];
             for (int s = 0; s < 4; s++)
             {
                 var sign = new GameObject("SeatSign_" + s).transform;
                 sign.SetParent(parent, false);
-                // 椅子の後ろの上。立った目の高さから見て、奥の席の札が中央の板の帯（約 1.50〜1.64 m）の上に出る高さ（座った目からは帯の下に見える）
+                // 椅子の後ろの上。立ったときの目の高さから見て、奥の席のネームプレートがヘッダー（約 1.50〜1.64 m）の上に出る高さ（座った視点からはヘッダーの下に見える）
                 sign.position = SeatPos(s, new Vector3(0, 1.78f, -0.98f));
                 var c = Canvas("SignCanvas", sign, new Vector2(580, 260), 0.0011f, false);
                 var plate = Img("Plate", c.transform, new Vector2(0, -70), new Vector2(400, 110), UiBand);

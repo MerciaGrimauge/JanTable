@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Unity・UdonSharp の型の最小限の代わり（.NET でルールの処理を動かすため）
+// Unity・UdonSharp の型の最小限のスタブ（.NET でルールの処理を動かすため）
 namespace UdonSharp
 {
     public class UdonSharpBehaviour { }

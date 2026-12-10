@@ -19,12 +19,12 @@
 
 // 局の進行（MjGame）のテスト。4 席とも人の操作（GetOptions の中から乱数で選ぶ打ち手）で半荘を進める。
 //   dotnet run -c Release -- [半荘の数（既定 300）] [noron]
-//   noron: 初心者卓で打ち手がロンを選ばない（テストが効くかの確認用。初心者卓のロンが 0 回になって不合格になるはず）
-//   tamper: 再生に入れる列の打牌を 1 件替える（テストが効くかの確認用。再生の食い違いで不合格になるはず）
+//   noron: 初心者卓で打ち手がロンを選ばない（テストが問題を検出できるかの確認用。初心者卓のロンが 0 回になって不合格になるはず）
+//   tamper: 再生に入れる操作の記録の打牌を 1 件替える（テストが問題を検出できるかの確認用。再生の食い違いで不合格になるはず）
 // 確かめること:
 //   1) 例外なく終局する（止まらない）
 //   2) 点の合計が保たれる（局の終わりごとに 点の合計 + 供託 = 100000、終局で 点の合計 = 100000・供託 0）
-//   3) 同じ種と操作の列（rec*）を別の MjGame に QueueAction で入れると、ev の列と点が一致する（再生）
+//   3) 同じシードと操作の記録（rec*）を別の MjGame に QueueAction で入れると、イベントの配列（ev*）と点が一致する（再生）
 //   4) ロン・ツモ・リーチ・ポン・チー・カン・荒牌の流局・初心者卓のロンが、それぞれ 1 回以上起きる
 using System;
 using System.Collections.Generic;
@@ -75,7 +75,7 @@ static class Program
         return v;
     }
 
-    // 操作を選ぶ。和了・カン・リーチは高い割合で、鳴きは少し、ほかは打牌（つながりの弱い牌を寄せて選ぶ）・パス
+    // 操作を選ぶ。和了・カン・リーチは高い割合で、鳴きは少し、ほかは打牌（つながりの弱い牌ほど選びやすくする）・パス
     static void Choose(MjGame g, int seat, Random rng, bool noRon, out int type, out int arg)
     {
         int n = g.GetOptions(seat);
@@ -129,7 +129,7 @@ static class Program
         if (special.Count > 0) { int i = special[rng.Next(special.Count)]; type = g.optType[i]; arg = g.optArg[i]; }
     }
 
-    // ---------------- 数える物 ----------------
+    // ---------------- カウンター ----------------
     static int cRon, cTsumo, cRiichi, cPon, cChi, cAnkan, cMinkan, cKakan, cRyuukyoku, cAbort, cBeginnerRon, cBeginnerGames, cSplitGames, cTobi;
     static int cExceptions, cStuck, cReplayed, cReplayMismatch, cSumNg;
 
@@ -199,7 +199,7 @@ static class Program
 
     static bool Tamper = false, tampered = false;
 
-    // rec の列を別の MjGame に入れて、同じ進行になるか
+    // rec の操作の記録を別の MjGame に入れて、同じ進行になるか
     static void Replay(MjGame src, int rules, bool split)
     {
         var r = Make(split);
@@ -208,7 +208,7 @@ static class Program
         for (int i = 0; i < src.recCount; i++)
         {
             int a = src.recArg[i];
-            // tamper: 列の中ほどの最初の打牌を、手の中の別の牌に替える（再生の比較が食い違いを見つけるかの確認用）
+            // tamper: 操作の記録の中ほどの最初の打牌を、手の中の別の牌に替える（再生の比較が食い違いを見つけるかの確認用）
             if (Tamper && i >= src.recCount / 2 && src.recType[i] == MjGame.A_Discard && !tampered) { a = a ^ 4; tampered = true; }
             r.QueueAction(src.recSeat[i], src.recType[i], a);
         }

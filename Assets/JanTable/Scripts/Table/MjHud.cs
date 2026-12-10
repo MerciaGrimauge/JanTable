@@ -25,8 +25,8 @@ using VRC.SDKBase;
 namespace JanTable
 {
     /// <summary>
-    /// 卓の表示: 席の札・点の帯・中央の表示・局の結果の板・局の始まりの表示・開始前の板（卓のモードと人数）。
-    /// 板と札はローカルのプレイヤーの方を向く（Y 軸だけ）。
+    /// 卓の表示: 席のネームプレート・スコアバー・中央の表示・局の結果のパネル・局の始まりの表示・開始前のパネル（卓のモードと人数）。
+    /// パネルとネームプレートはローカルのプレイヤーの方を向く（Y 軸だけ）。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MjHud : UdonSharpBehaviour
@@ -35,9 +35,9 @@ namespace JanTable
         public MjTable table;
         public MjText text;
         public MjYaku yaku;
-        public Text[] scoreText;        // 4。席の札
+        public Text[] scoreText;        // 4。席のネームプレート
         public GameObject[] riichiStick; // 4。席ごとのリーチ棒
-        public Transform board;         // 中央の板（ローカルのプレイヤーを向く）
+        public Transform board;         // 中央のパネル（ローカルのプレイヤーを向く）
         public Text roundText;
         public Text statusText;
         public GameObject resultGo;
@@ -45,39 +45,39 @@ namespace JanTable
         public GameObject startBtnGo;
         public Button startBtn;
         public GameObject nextBtnGo;
-        public Transform[] bubbleTf;    // 4。席の札の全体（椅子の後ろの上。見る人の方を向ける）
+        public Transform[] bubbleTf;    // 4。席のネームプレートの全体（椅子の後ろの上。見る人の方を向ける）
         // 卓の中央の窪みの表示（座った視点で見える。ローカルのプレイヤーの席に向けて回す）
         public Transform centerTf;
         public Text centerRound;
         public Text centerInfo;
         public Text[] centerScore;      // 4。手前・右・奥・左（見る人から見た向き）
-        public Text panelScores;        // 手牌のパネルの上の帯の 4 人の点
-        public Text legendText;         // 帯の下の凡例（東 1 局だけ）
-        public GameObject statusBackGo;// 中央の板の 2 段目の背景（文が無いときは隠す）
-        public GameObject headGo;      // 中央の板の見出しの帯の背景
-        public Transform resultTf;     // 結果の紙（板とは別。座った人には卓の上の手前に傾けて置く）
-        public float spectResultHeight = 1.18f; // 見学者の局の結果の紙の高さ（床から）
+        public Text panelScores;        // スコアバーの 4 人の点
+        public Text legendText;         // スコアバーの下の凡例（東 1 局だけ）
+        public GameObject statusBackGo;// 中央のパネルの 2 行目の背景（文が無いときは隠す）
+        public GameObject headGo;      // 中央のパネルのヘッダーの背景
+        public Transform resultTf;     // 結果のパネル（中央のパネルとは別。座った人には卓の上の手前に傾けて置く）
+        public float spectResultHeight = 1.18f; // 見学者の局の結果のパネルの高さ（床から）
         public float spectResultScale = 1.2f;   // 同じく大きさの倍率（0.47×0.28 m）
-        public GameObject idleBackGo;  // 開始前の板の後ろ全体
-        public RectTransform startRt;   // 始めるボタン（終局では結果の紙の下へ動かす）
+        public GameObject idleBackGo;  // 開始前のパネルの後ろ全体
+        public RectTransform startRt;   // 始めるボタン（終局では結果のパネルの下へ動かす）
         public GameObject bannerGo;     // 局の始まりの表示（「東 2 局」を短く大きく）
         public Text bannerText;
         public float bannerSec = 1.8f;
-        public GameObject lineupGo;     // 開始前の板の、卓のモードの列
+        public GameObject lineupGo;     // 開始前のパネルの、卓のモードの欄（Lineup）
         public JtMode mode;             // 卓のモード
         public Text modeText;           // 「卓のモード: … 決める人: …」
         public Button modeBtn;          // 切り替え（押せるのは決める人だけ）
         public Text modeBtnLabel;
         public Button lenBtn;           // 局の数の切り替え（押せるのは決める人だけ）
         public Text lenBtnLabel;
-        public Text lineupText;         // 座っている人数と、始められるか（開始前の板と終局の後に見せる）
-        public RectTransform lineupRt;  // モードの列（終局の見学者は結果の紙の下へ動かす）
-        // 結果の紙の、上がった人の手牌と上がり牌（小さな牌の絵）
+        public Text lineupText;         // 座っている人数と、始められるか（開始前のパネルと終局の後に見せる）
+        public RectTransform lineupRt;  // モードの欄（終局の見学者は結果のパネルの下へ動かす）
+        // 結果のパネルの、上がった人の手牌と上がり牌（小さな牌の絵）
         public RawImage[] winTileImg;   // 24
         public Image winTileFrame;      // 上がり牌の後ろの橙の枠
         public RectTransform resultTextRt;
-        public Image[] plateImg;           // 4。席の札の地（見学者に近い札は小さく薄く）
-        public GameObject guideBoardBtnGo; // 中央の板の「ガイドブック」（座って打つ間は隠す）
+        public Image[] plateImg;           // 4。席のネームプレートの背景（見学者に近いネームプレートは小さく薄く）
+        public GameObject guideBoardBtnGo; // 中央のパネルの「ガイドブック」（座って打つ間は隠す）
 
         [System.NonSerialized] string[] rankLine;
         [System.NonSerialized] int rankCount;
@@ -94,18 +94,18 @@ namespace JanTable
         [System.NonSerialized] bool moved;
         [System.NonSerialized] bool roundEndSeen;    // E_RoundEnd を読んだか（読むまで「次の局まで」を出さない）
         // 最後の局の結果: 半荘が終わった局の結果を finalRoundSec 秒出してから、「対局終了」と順位に替える。
-        // 秒は、板が見えた時（カットインの後）から数える
+        // 秒は、パネルが見えた時（カットインの後）から数える
         public float finalRoundSec = 8f;
         [System.NonSerialized] string finalRound = "";
         [System.NonSerialized] float finalUntil = -1f;
         [System.NonSerialized] public string lastMoveText = ""; // 確認用: 【点の移動】の部分
-        [System.NonSerialized] int[] winIds;         // 結果の紙に並べる牌（手牌・副露・上がり牌）
+        [System.NonSerialized] int[] winIds;         // 結果のパネルに並べる牌（手牌・副露・上がり牌）
         [System.NonSerialized] int winN = 0;
         [System.NonSerialized] int winTileAt = -1;   // 上がり牌の位置
         [System.NonSerialized] float[] winX;
         [System.NonSerialized] bool inited;
-        [System.NonSerialized] public bool dbgTiming;  // 確認用: Refresh の段ごとの時間（計測用）
-        [System.NonSerialized] public float[] dbgMs = new float[6]; // 0 札・板・中央 1 結果の SetActive 2 結果の文と置き場所 3 上がった手 4 パネルの点 5 札の表示
+        [System.NonSerialized] public bool dbgTiming;  // 確認用: Refresh の段階ごとの時間（計測用）
+        [System.NonSerialized] public float[] dbgMs = new float[6]; // 0 ネームプレート・パネル・中央 1 結果の SetActive 2 結果の文と置き場所 3 上がった手 4 パネルの点 5 ネームプレートの表示
         float DbgLap(int i, float t0) { float t1 = Time.realtimeSinceStartup * 1000f; dbgMs[i] = t1 - t0; return t1; }
 
         public void Init()
@@ -122,9 +122,9 @@ namespace JanTable
         }
 
         /// <summary>
-        /// ロビーの間に、対局で初めて使う表示を 1 回ずつ使っておく（見えない大きさで出して、次の段で消す）。
+        /// ロビーの間に、対局で初めて使う表示を 1 回ずつ使っておく（見えない大きさで出して、次の段階で消す）。
         /// 初めて使うフレームだけが重いため。
-        /// MjTable.Update がロビーで 1 フレームに 1 段ずつ呼ぶ。段が残っていれば true。
+        /// MjTable.Update がロビーで 1 フレームに 1 段階ずつ呼ぶ。段階が残っていれば true。
         /// </summary>
         public bool PrewarmStep(int step)
         {
@@ -149,7 +149,7 @@ namespace JanTable
                         ((RectTransform)winTileImg[i].transform).anchoredPosition = new Vector2(i * 30f, -193f);
                     }
                 if (winTileFrame != null) winTileFrame.gameObject.SetActive(true);
-                if (!resultGo.activeSelf) resultGo.SetActive(true); // 間の Refresh で消されていても、紙の中で使う
+                if (!resultGo.activeSelf) resultGo.SetActive(true); // 間の Refresh で消されていても、結果のパネルの中で使う
             }
             else if (step == 3)
             {
@@ -218,7 +218,7 @@ namespace JanTable
             {
                 string w = running ? text.Wind((s - game.dealer + 4) % 4) + (s == game.dealer ? "・" + MjText.LabelDealer : "") + "  " : "";
                 string rii = running && game.riichi[s] ? "  " + MjText.BtnRiichi : "";
-                // 座っている人には札の点を隠す（点は手牌のパネルの上の帯にある）
+                // 座っている人にはネームプレートの点を隠す（点はスコアバーにある）
                 string sc = seated ? "" : "\n" + (running ? game.scores[s].ToString() : "25000") + MjText.LabelPoint;
                 scoreText[s].text = w + SeatName(s) + rii + sc;
                 bool stick = running && ph != MjGame.P_GameEnd && ph != MjGame.P_RoundEnd && game.riichi[s];
@@ -231,7 +231,7 @@ namespace JanTable
             }
             else
             {
-                // 終局の後は局の名前を残さない（紙の見出しの「対局終了」と重なるため）
+                // 終局の後は局の名前を残さない（結果のパネルの見出しの「対局終了」と重なるため）
                 roundText.text = ph == MjGame.P_GameEnd ? MjText.LabelTitle : text.RoundName(game.roundIndex)
                     + (game.honba > 0 ? "   " + game.honba + " " + MjText.LabelHonba : "")
                     + (game.kyotaku > 0 ? "   " + MjText.LabelKyotaku + " " + game.kyotaku : "");
@@ -240,10 +240,10 @@ namespace JanTable
             // 対局中に立った人へ: 座り直せば続けられる（standGraceSec の後は抜けた席になり、既定の操作で進む）
             int grace = table.StandGraceLeft();
             if (grace > 0) statusText.text = MjText.StandGracePre + grace + MjText.StandGracePost;
-            // 座って打っている間は、中央の板の帯（局）を隠す（局は卓の中央の表示で分かる）。結果・開始前・見学者には出す
+            // 座って打っている間は、中央のパネルのヘッダー（局）を隠す（局は卓の中央の表示で分かる）。結果・開始前・見学者には出す
             bool seatedPlay = seated && grace <= 0 && ph != MjGame.P_RoundEnd && ph != MjGame.P_GameEnd;
             if (headGo != null && headGo.activeSelf == seatedPlay) headGo.SetActive(!seatedPlay);
-            bool gb = !seated || ph == MjGame.P_GameEnd; // 座って打つ間はパネルの「ガイド」を使う（終局ではパネルが消えるので板に出す）
+            bool gb = !seated || ph == MjGame.P_GameEnd; // 座って打つ間はパネルの「ガイド」を使う（終局ではパネルが消えるので中央のパネルに出す）
             if (guideBoardBtnGo != null && guideBoardBtnGo.activeSelf != gb) guideBoardBtnGo.SetActive(gb);
             if (roundText.gameObject.activeSelf == seatedPlay) roundText.gameObject.SetActive(!seatedPlay);
             bool sb = statusText.text.Length > 0 && !seatedPlay;
@@ -254,7 +254,7 @@ namespace JanTable
             if (startBtnGo.activeSelf != showStart) startBtnGo.SetActive(showStart);
             // 「始める」は 4 人そろって、席を移った直後でないときだけ押せる
             if (startBtn != null) startBtn.interactable = table.CanStart();
-            // 終局: 見学者は結果の紙が板の上の方に出るので、モードの列と始めるボタンを紙の下へ。座った人は紙が手前にあるので元の位置
+            // 終局: 見学者は結果のパネルが中央のパネルの上の方に出るので、モードの欄と始めるボタンを結果のパネルの下へ。座った人は結果のパネルが手前にあるので元の位置
             bool endSpect = ph == MjGame.P_GameEnd && !seated;
             startRt.anchoredPosition = new Vector2(0f, endSpect ? -95f : 36f); // JtSceneBuild の「始める」と同じ
             if (lineupRt != null) lineupRt.anchoredPosition = new Vector2(0f, endSpect ? -270f : -110f);
@@ -291,12 +291,12 @@ namespace JanTable
             // 「次の局へ」は卓の人が 1 人のときだけ（押すまで待つ）。2 人以上は自動で進む
             // 押せるのは座っているその 1 人だけ（見学者には出さない。待っている間の秒数も出さない）
             bool showNext = ph == MjGame.P_RoundEnd && table.SoloWait() && seated && result.Length > 0;
-            if (showNext && table.cutin != null && table.cutin.IsShowing()) showNext = false; // 結果の板と同じく、カットインの後に出す
+            if (showNext && table.cutin != null && table.cutin.IsShowing()) showNext = false; // 結果のパネルと同じく、カットインの後に出す
             if (nextBtnGo.activeSelf != showNext) nextBtnGo.SetActive(showNext);
-            // 座った人の結果の紙は卓の手前にあるので、ボタンは板の下の方（紙の上の端より上）。見学者は紙の下
+            // 座った人の結果のパネルは卓の手前にあるので、ボタンは中央のパネルの下の方（結果のパネルの上の端より上）。見学者は結果のパネルの下
             if (showNext) ((RectTransform)nextBtnGo.transform).anchoredPosition = new Vector2(0f, seated ? -150f : -360f);
             bool showRes = (ph == MjGame.P_RoundEnd || ph == MjGame.P_GameEnd) && result.Length > 0;
-            // カットインが出ている間は、結果・順位の板を出さない（重なって上がりの中身と順位が読めないため）
+            // カットインが出ている間は、結果・順位のパネルを出さない（重なって上がりの中身と順位が読めないため）
             if (showRes && table.cutin != null && table.cutin.IsShowing()) showRes = false;
             if (tm) tq = DbgLap(0, tq);
             if (resultGo.activeSelf != showRes) resultGo.SetActive(showRes);
@@ -308,7 +308,7 @@ namespace JanTable
             if (tm) tq = DbgLap(3, tq);
             RefreshPanelScores(running);
             if (tm) tq = DbgLap(4, tq);
-            // 結果の板が出ている間は、席の札を隠す（板に透けて重なるため）。自分の席の札も隠す
+            // 結果のパネルが出ている間は、席のネームプレートを隠す（パネルに透けて重なるため）。自分の席のネームプレートも隠す
             for (int s = 0; s < 4; s++)
             {
                 bool on = !showRes && s != table.localSeat;
@@ -317,7 +317,7 @@ namespace JanTable
             if (tm) DbgLap(5, tq);
         }
 
-        // 結果の紙の下の段に、上がった人の手牌（副露を含む）と上がり牌を並べる。無い（流局など）ときは文だけを紙いっぱいに
+        // 結果のパネルの下部に、上がった人の手牌（副露を含む）と上がり牌を並べる。無い（流局など）ときは文だけをパネルいっぱいに
         void PlaceWinTiles(bool show)
         {
             if (winTileImg == null) return;
@@ -338,7 +338,7 @@ namespace JanTable
             }
             if (resultTextRt != null)
             {
-                // 牌の段（下の 64px）の分だけ文の枠を上へ縮める
+                // 牌の行（下の 64px）の分だけ文の枠を上へ縮める
                 resultTextRt.anchoredPosition = new Vector2(0f, on ? 30f : 0f);
                 resultTextRt.sizeDelta = new Vector2(740f, on ? 380f : 440f);
             }
@@ -410,7 +410,7 @@ namespace JanTable
         [System.NonSerialized] bool honbaNoteShown; // 「本場」の一言を出したか
 
         // 座った人: 自分の席の側、卓の中心から 0.22 m 手前・高さ 1.10 m に、上を奥へ 35° 傾けて置く。
-        // 見学者: 中央の板と同じ位置（少し下）で、板と同じく見る人の方を向く（Tick）
+        // 見学者: 中央のパネルと同じ位置（少し下）で、中央のパネルと同じく見る人の方を向く（Tick）
         void PlaceResult(bool seated)
         {
             if (resultTf == null) return;
@@ -418,7 +418,7 @@ namespace JanTable
             if (seated)
             {
                 Quaternion r = Quaternion.Euler(0f, -table.localSeat * 90f, 0f);
-                // 高さ 1.10: 紙の下（約 1.02）は、座った目から向かいの開いた手牌を見る線（約 0.96）より上
+                // 高さ 1.10: 結果のパネルの下（約 1.02）は、座った視点から向かいの開いた手牌を見る線（約 0.96）より上
                 resultTf.position = board.parent.position + r * new Vector3(0f, 1.10f, -0.22f);
                 resultTf.rotation = r * Quaternion.Euler(35f, 0f, 0f);
                 resultTf.localScale = Vector3.one;
@@ -433,14 +433,14 @@ namespace JanTable
             }
             else
             {
-                // 終局は紙を板の位置で少し上げて、下にモードの列と「始める」を出す（もう 1 回の前に選び直せる）
-                resultTf.position = board.position + new Vector3(0f, 0.16f, 0f); // 板の見出しの帯にかからない高さ
+                // 終局は結果のパネルを中央のパネルの位置で少し上げて、下にモードの欄と「始める」を出す（もう 1 回の前に選び直せる）
+                resultTf.position = board.position + new Vector3(0f, 0.16f, 0f); // 中央のパネルのヘッダーにかからない高さ
                 resultTf.rotation = board.rotation;
                 resultTf.localScale = Vector3.one * 1.4f;
             }
         }
 
-        // 見学者の局の結果の紙: 卓の中央の上 spectResultHeight に置き、見る人の目へ向ける（上下の傾きは 10〜50° に収める）
+        // 見学者の局の結果のパネル: 卓の中央の上 spectResultHeight に置き、見る人の目へ向ける（上下の傾きは 10〜50° に収める）
         void PlaceSpectRound(Vector3 head)
         {
             Vector3 p = board.parent.position + Vector3.up * spectResultHeight;
@@ -453,7 +453,7 @@ namespace JanTable
             resultTf.rotation = Quaternion.LookRotation(h.normalized, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
         }
 
-        /// <summary>終局の板に、まだ最後の局の結果を出している間か（板が見えるまでは秒を数えない）</summary>
+        /// <summary>終局の結果のパネルに、まだ最後の局の結果を出している間か（パネルが見えるまでは秒を数えない）</summary>
         public bool FinalHolding()
         {
             return finalRound.Length > 0 && (finalUntil < 0f || Time.time < finalUntil);
@@ -480,14 +480,14 @@ namespace JanTable
             return r;
         }
 
-        /// <summary>パネルを描き直した後に呼ぶ: 待ちの行と風の行（同じ行）を、パネルの今の待ちで選び直す
+        /// <summary>パネルを描き直した後に呼ぶ: 待ちの行と自風・場風の行（同じ行）を、パネルの今の待ちで選び直す
         /// （hud.Refresh はパネルより 1 フレーム先に走るので、前の待ちを見て行がずれるため）</summary>
         public void RefreshPanelLine()
         {
             RefreshPanelScores(game.phase != MjGame.P_Idle);
         }
 
-        // 手牌のパネルの上の帯: 自分から見た並び（自分・右・向かい・左）で 4 人の点
+        // スコアバー: 自分から見た並び（自分・右・向かい・左）で 4 人の点
         void RefreshPanelScores(bool running)
         {
             if (panelScores == null) return;
@@ -496,14 +496,14 @@ namespace JanTable
             MjPanel pn = table.panel;
             bool waitShown = pn != null && pn.lastWait.Length > 0;
             bool legend = running && b >= 0 && pn != null && pn.humanTurns <= pn.promptFirstTurns && !waitShown;
-            // 凡例の後は、同じ行に手元の風（自分の風・場の風）。待ちの行が出ているときは待ちを優先
+            // 凡例の後は同じ行に自風・場風。待ちの行が出ているときは待ちを優先
             bool windLine = !legend && running && b >= 0 && !waitShown && game.phase != MjGame.P_GameEnd;
             bool showLeg = legend || windLine;
             if (legendText != null)
             {
                 if (showLeg)
                 {
-                    // 凡例の間も短い風を添える
+                    // 凡例の間も短い自風・場風の表記を添える
                     string lt = legend ? MjText.LabelLegend + "　｜　" + text.WindShort((b - game.dealer + 4) % 4, game.roundIndex / 4)
                                        : text.WindLine((b - game.dealer + 4) % 4, game.roundIndex / 4);
                     if (legendText.text != lt) legendText.text = lt;
@@ -514,7 +514,7 @@ namespace JanTable
             int ph = game.phase;
             // 本場・供託は 0 のとき出さない。残りの枚数は卓の中央に大きく出す
             string line = "";
-            // 実際のドラ: 卓の札は「ドラ表示」のまま。牌の絵は並べず文字だけ（どちらがドラか迷うため）
+            // 実際のドラ: 卓のラベル（DoraLabel）は「ドラ表示」のまま。牌の絵は並べず文字だけ（どちらがドラか迷うため）
             string dr = DoraNames();
             if (dr.Length > 0) line = line + "<color=#FFD24A>" + MjText.LabelDoraIs + dr + "</color>  ";
             if (game.honba > 0) line = line + game.honba + MjText.LabelHonba + " ";
@@ -526,7 +526,7 @@ namespace JanTable
                 // 右・向かい・左ではなく名前で
                 string nm = SeatName(s);
                 bool turn = (ph == MjGame.P_Turn || ph == MjGame.P_AfterCall) && game.turnSeat == s;
-                // 区切りは詰める（供託・リーチの印が入っても帯の幅 950 に収まるように）
+                // 区切りは詰める（供託・リーチの印が入ってもスコアバーの幅 950 に収まるように）
                 if (r > 0) line = line + " ／ ";
                 // リーチの印は凡例と同じ色（黄）にそろえる。自分の印だけ少し大きく
                 string rii = game.riichi[s] ? (r == 0 ? " <color=#FFE699><size=27>●</size></color>" : " <color=#FFE699>●</color>") : "";
@@ -594,13 +594,13 @@ namespace JanTable
             Init();
             if (bannerGo == null) return;
             bannerText.text = s;
-            // 座った人には下げる（約 0.84 m。卓の中央の上、向かいの人の顔より下）。見学者は板の見出しの帯の位置（約 1.59 m）に重ねる
+            // 座った人には下げる（約 0.84 m。卓の中央の上、向かいの人の顔より下）。見学者は中央のパネルのヘッダーの位置（約 1.59 m）に重ねる
             bannerGo.transform.localPosition = new Vector3(0f, LocalSeatedPlaying() ? -0.56f : 0.17f, 0f);
             bannerGo.SetActive(true);
             bannerUntil = Time.time + bannerSec;
         }
 
-        // ---- 結果の板（イベントから組み立てる） ----
+        // ---- 結果のパネル（イベントから組み立てる） ----
         public void ResultClear()
         {
             Init();
@@ -742,7 +742,7 @@ namespace JanTable
                 mv = mv + line + "\n";
             }
             lastMoveText = mv;
-            result = result + mv; // 空き行は入れない（紙に収まるように）
+            result = result + mv; // 空行は入れない（パネルに収まるように）
         }
 
         public void ResultGameEnd(int reason)
@@ -768,7 +768,7 @@ namespace JanTable
             rankCount++;
         }
 
-        /// <summary>毎フレーム。局の始まりの表示を消す・結果の残り秒・板と札をローカルのプレイヤーに向ける。</summary>
+        /// <summary>毎フレーム。局の始まりの表示を消す・結果の残り秒・パネルとネームプレートをローカルのプレイヤーに向ける。</summary>
         public void Tick()
         {
             if (!inited) return;
@@ -795,17 +795,17 @@ namespace JanTable
             for (int s = 0; s < 4; s++)
             {
                 FaceTo(bubbleTf[s], head);
-                // 見学者: 見る人に近い札は小さく・薄く（手前の札が奥の物に重なって大きく出るため）
+                // 見学者: 見る人に近いネームプレートは小さく・薄く（手前のネームプレートが奥のオブジェクトに重なって大きく出るため）
                 Vector3 d = bubbleTf[s].position - head;
                 d.y = 0f;
                 float dist = d.magnitude;
                 float k = seatedNow ? 1f : Mathf.Clamp01((dist - 0.5f) / 1.0f); // 0.5 m 以内で最小、1.5 m 以上で元のまま
                 float sc = 0.5f + 0.5f * k;
-                // 遠い札（向かいの席など）は大きくする。1.0 m で元のまま、2.0 m 以上で 1.8 倍
+                // 遠いネームプレート（向かいの席など）は大きくする。1.0 m で元のまま、2.0 m 以上で 1.8 倍
                 sc *= 1f + 0.8f * Mathf.Clamp01(dist - 1.0f);
-                // 見学者のすぐ前（0.8 m 以内）の札は隠す（その席の後ろに立っているので名前は要らず、奥の札に重なるため）
+                // 見学者のすぐ前（0.8 m 以内）のネームプレートは隠す（その席の後ろに立っているので名前は要らず、奥のネームプレートに重なるため）
                 if (!seatedNow && dist < 0.8f) sc = 0.001f;
-                // 座って打っている間は、左右の席の札を隠す（横に大きく斜めに出て目障りなため。名前と点数は手元の点数の帯にある）
+                // 座って打っている間は、左右の席のネームプレートを隠す（横に大きく斜めに出て目障りなため。名前と点数はスコアバーにある）
                 if (seatedNow && table.localSeat >= 0)
                 {
                     int relS = (s - table.localSeat + 4) % 4;

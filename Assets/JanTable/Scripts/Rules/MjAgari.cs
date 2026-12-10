@@ -26,12 +26,12 @@ namespace JanTable
     /// 和了の形の判定（副露を除いた手）。4 面子 1 雀頭の全分解・七対子・国士無双。
     /// テンパイの判定と待ちの kind の一覧（34 種を足して試す）。
     /// 再帰は使わず、自前のスタックで深さ優先に分解する。
-    /// 結果はこの部品の項目（decomp*・isChiitoi・isKokushi・waitKinds など）に入る。
+    /// 結果はこのコンポーネントのフィールド（decomp*・isChiitoi・isKokushi・waitKinds など）に入る。
     ///
     /// 速くするための枝刈り（Udon は .NET の 100 倍ほど遅いため）:
     /// - 色ごとの枚数の合計を 3 で割った余り: 通常の形なら、雀頭のある色だけが 2、ほかは 0。
     ///   字牌は 1 種ごとに 0・2・3 枚だけ（2 枚の種は雀頭で、全体で 1 つまで）。これで雀頭を探す範囲を絞る。
-    /// - 分解の各段で「一番小さい残りの牌」を、前の段の位置から探す（前より小さい牌は残っていない）。
+    /// - 分解の各深さで「一番小さい残りの牌」を、一つ浅い深さの位置から探す（前より小さい牌は残っていない）。
     /// - 待ちの計算では、上の条件を 1 枚足した場合について差分で見て、満たさない kind は分解しない。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
@@ -316,7 +316,7 @@ namespace JanTable
                         if (depth >= 0) { UndoMeld(depth); stOpt[depth]++; }
                         continue;
                     }
-                    // 一番小さい残りの牌（前の段で取った牌より小さい物は残っていない）
+                    // 一番小さい残りの牌（一つ浅い深さで取った牌より小さい物は残っていない）
                     int k = -1;
                     for (int i = stStart[depth]; i < 34; i++) { if (work[i] > 0) { k = i; break; } }
                     if (k < 0)
@@ -430,7 +430,7 @@ namespace JanTable
             return WaitsCore(counts, zero34, true);
         }
 
-        /// <summary>IsTenpai の副露の枚数も見る版（流局のテンパイの判定はこちら）。</summary>
+        /// <summary>IsTenpai と同じだが、副露の枚数も見る（流局のテンパイの判定はこちら）。</summary>
         public bool IsTenpaiWithMelds(int[] counts, int[] meldCounts)
         {
             EnsureInit();
