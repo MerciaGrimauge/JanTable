@@ -17,8 +17,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Unity・UdonSharp・VRC の型の最小限の代わり（.NET で Rules・Game・Net を動かすため）。
-// RequestSerialization は模擬の世界（World）へ知らせる。OnDeserialization は World が呼ぶ。
+// Unity・UdonSharp・VRC の型の最小限のスタブ（.NET で Rules・Game・Net を動かすため）。
+// RequestSerialization はシミュレーターの World へ知らせる。OnDeserialization は World が呼ぶ。
 namespace UdonSharp
 {
     public class UdonSharpBehaviour
@@ -41,7 +41,7 @@ namespace VRC.Udon.Common
 namespace JanTable
 {
     // NetTable.mode の型（本物は Scripts/Table/JtMode.cs。Table はここでリンクしない）。
-    // コンパイルのための宣言だけで、模擬では作らない（NetTable.mode は null のまま＝defaultRules を使う）。呼ばれたら例外にする。
+    // コンパイルのための宣言だけで、シミュレーターでは作らない（NetTable.mode は null のまま＝defaultRules を使う）。呼ばれたら例外にする。
     public class JtMode : UdonSharp.UdonSharpBehaviour
     {
         public int GetRules() { throw new System.InvalidOperationException("JtMode は模擬では使わない（NetTable.mode は null のはず）"); }

@@ -25,19 +25,19 @@ using VRC.SDKBase;
 namespace JanTable
 {
     /// <summary>
-    /// 上がりのカットイン。帯と「ツモ！／ロン！」・上がった人の名前を、卓の上の斜めの帯（root）に出す。
-    /// 帯が横から滑り込んで止まり、抜けていく。板は見る人の方を向く。表示だけで同期しない。
+    /// 上がりのカットイン。バーと「ツモ！／ロン！」・上がった人の名前を、卓の上の斜めのカットインのパネル（root）に出す。
+    /// バーが横から滑り込んで止まり、抜けていく。パネルは見る人の方を向く。表示だけで同期しない。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MjCutin : UdonSharpBehaviour
     {
-        public Transform root;           // 板の全体（見る人の方へ向ける）
-        public RectTransform band;       // 滑り込む帯
+        public Transform root;           // カットインのパネル（見る人の方へ向ける）
+        public RectTransform band;       // 滑り込むバー
         public Text label;               // 「ツモ！」「ロン！」
         public Text nameText;            // 上がった人の名前
         public Transform tableCenter;    // 卓の中央
         public float inSec = 0.22f, holdSec = 1.3f, outSec = 0.22f; // 滑り込み・止まる・抜ける
-        public float bandTravel = 900f;  // 帯が動く横の距離（キャンバスの単位）
+        public float bandTravel = 900f;  // バーが動く横の距離（キャンバスの単位）
         // 卓の中央から見る人の方へ・床からの高さ（m）
         public float towardViewer = 0.30f, height = 1.30f;
 
@@ -61,10 +61,10 @@ namespace JanTable
             if (nameText != null) namePos0 = nameText.rectTransform.anchoredPosition;
         }
 
-        /// <summary>今出ているか（MjHud が、出ている間は結果・順位の板を出さないのに使う）。</summary>
+        /// <summary>今出ているか（MjHud が、出ている間は結果・順位のパネルを出さないのに使う）。</summary>
         public bool IsShowing() { return t0 >= 0f; }
 
-        /// <summary>上がったとき: 帯と「ツモ！／ロン！」・名前を中央に出す。</summary>
+        /// <summary>上がったとき: バーと「ツモ！／ロン！」・名前を中央に出す。</summary>
         public void ShowPlain(bool tsumo, string who)
         {
             if (root == null) return;
@@ -88,7 +88,7 @@ namespace JanTable
                 if (root != null) root.gameObject.SetActive(false);
                 return;
             }
-            // 板の位置と向き: 卓の中央から見る人の方へ寄せ、見る人へ向ける
+            // パネルの位置と向き: 卓の中央から見る人の方へ寄せ、見る人へ向ける
             Vector3 c = tableCenter != null ? tableCenter.position : Vector3.zero;
             VRCPlayerApi lp = Networking.LocalPlayer;
             Vector3 head = (lp != null && lp.IsValid()) ? lp.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position : c + new Vector3(0, 1.4f, -1.5f);
@@ -97,7 +97,7 @@ namespace JanTable
             d.Normalize();
             root.position = new Vector3(c.x, height, c.z) + d * towardViewer;
             root.rotation = Quaternion.LookRotation(-d, Vector3.up);
-            // 帯: 左から滑り込み → 止まる → 右へ抜ける（なめらかに）
+            // バー: 左から滑り込み → 止まる → 右へ抜ける（なめらかに）
             float x;
             if (e < inSec) x = Mathf.Lerp(-bandTravel, 0f, Mathf.SmoothStep(0f, 1f, e / inSec));
             else if (e < inSec + holdSec) x = Mathf.Lerp(0f, 18f, (e - inSec) / holdSec); // 止まっている間もほんの少し流す

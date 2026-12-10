@@ -24,7 +24,7 @@ namespace JanTable
 {
     /// <summary>
     /// 卓の上の 136 個の牌の表示。MjGame の盤面（手牌・河・副露・山・ドラ表示牌）から、牌ごとの置き場所と絵を決める。
-    /// 置き場所は席 0 の座標で決め、席 s の物は卓の中心を軸に Y 軸で -s*90° 回す（docs/models.md）。
+    /// 置き場所は席 0 の座標で決め、席 s のオブジェクトは卓の中心を軸に Y 軸で -s*90° 回す（docs/models.md）。
     /// Refresh は盤面が変わった時だけ呼ぶ。前と同じ置き場所・絵の牌は触らない。
     /// 絵は MaterialPropertyBlock の _MainTex_ST（TileFace のマテリアル＝faceMatIndex だけ）で切り替える。
     /// </summary>
@@ -37,7 +37,7 @@ namespace JanTable
         public MeshRenderer[] tileR;      // 136
         public Transform lastMark;        // 直前の捨て牌（鳴ける牌）の上に浮かべる印
         public int faceMatIndex = 1;     // TileFace のマテリアルの番号（Editor が Tile.fbx から調べて入れる。Unity に取り込んだ Tile.fbx では 1）
-        public Transform respGlow;        // 対象の捨て牌（ポン・チー・ロンを聞かれている牌）の下の橙の光（ボタンの見本の橙と同じ色）
+        public Transform respGlow;        // 対象の捨て牌（ポン・チー・ロンを聞かれている牌）の下の橙の光（ボタンの牌の画像の橙の枠（actFrame）と同じ色）
         public Transform doraLabel;       // ドラ表示牌の横の小さな「ドラ」の印（ラシャの上に平らに）
 
         [System.NonSerialized] public int hiId = -1;   // 持ち上げて光らせる牌（MjTable が Refresh の前に入れる。-1 は無し）
@@ -57,12 +57,12 @@ namespace JanTable
         const float RiverRow = 0.0355f;
 
         // 置き方
-        const int R_Stand = 0;     // 立てる（表が持ち主へ）
-        const int R_Up = 1;        // 表を上に寝かせる（持ち主から読める）
+        const int R_Stand = 0;     // 立てる（表がその席の人へ）
+        const int R_Up = 1;        // 表を上に寝かせる（その席の人から読める）
         const int R_Down = 2;      // 伏せる
         const int R_UpSide = 3;    // 表を上に、横向き
         const int CellBack = 37;
-        const int CellBlank = 38;  // 表の面を無地の白にする（他家の手牌。持ち主の側から見ても中身は見えない）
+        const int CellBlank = 38;  // 表の面を無地の白にする（他家の手牌。その席の人の側から見ても中身は見えない）
 
         [System.NonSerialized] public int refreshCount;
         [System.NonSerialized] public int movedLast;   // 直近の Refresh で動かした牌の数
@@ -184,7 +184,7 @@ namespace JanTable
             PlaceDoraLabel();
         }
 
-        // ドラ表示牌（1 枚目）の隣（山の上）に「ドラ表示」の札。字はローカルのプレイヤーから読める向き
+        // ドラ表示牌（1 枚目）の隣（山の上）に「ドラ表示」のラベル（DoraLabel）。字はローカルのプレイヤーから読める向き
         void PlaceDoraLabel()
         {
             if (doraLabel == null) return;
@@ -195,9 +195,9 @@ namespace JanTable
             if (doraLabel.gameObject.activeSelf != on) doraLabel.gameObject.SetActive(on);
             if (!on) return;
             int s = nseat[id];
-            // 札は山の上（ドラ表示牌の隣の、王牌の端の側の伏せた牌の上）に平らに置く。
-            // ラシャの上に置くと、座った目からは 2 段の山に隠れて一部しか見えないため。
-            // カンドラは +x の側へ増えるので、札は -x の側（牌 0.5 枚 + 札の長さの半分 26.6 mm。札は牌 2 枚分の 53 mm）
+            // ラベルは山の上（ドラ表示牌の隣の、王牌の端の側の伏せた牌の上）に平らに置く。
+            // ラシャの上に置くと、座った視点からは 2 段の山に隠れて一部しか見えないため。
+            // カンドラは +x の側へ増えるので、ラベルは -x の側（牌 0.5 枚 + ラベルの長さの半分 26.6 mm。ラベルは牌 2 枚分の 53 mm）
             Vector3 p = tileTf[id].position - rightV[s] * (P * 0.5f + 0.0266f);
             p.y = tileTf[id].position.y + TD * 0.5f + 0.0012f;
             doraLabel.SetPositionAndRotation(p, Quaternion.Euler(0f, -viewSeat * 90f, 0f) * Quaternion.Euler(90f, 0f, 0f));
@@ -379,7 +379,7 @@ namespace JanTable
                 int slot = 122 + 2 * (4 - i);
                 SlotPut(slot, id, true);
             }
-            // 残りの牌（使われていない個体）を、山の場所に入れる（伏せる。絵は裏）
+            // 残りの牌（使われていない牌のオブジェクト）を、山の場所に入れる（伏せる。絵は裏）
             int pool = 0;
             for (int slot = 122 - live; slot < 122 + dead; slot++)
             {
@@ -441,7 +441,7 @@ namespace JanTable
                 {
                     int cell = ncell[i];
                     if (cell == CellBlank)
-                        mpb.SetVector("_MainTex_ST", new Vector4(0.001f, 0.001f, 0.2f, 0.07f)); // 下の帯の側面の白（左半分）の 1 点だけを使う
+                        mpb.SetVector("_MainTex_ST", new Vector4(0.001f, 0.001f, 0.2f, 0.07f)); // アトラスの下端の白い領域（左半分）の 1 点だけを使う
                     else
                         mpb.SetVector("_MainTex_ST", new Vector4(1f, 1f, (cell % 8) * 0.125f, -(cell / 8) * 0.16796875f));
                     tileR[i].SetPropertyBlock(mpb, faceMatIndex);

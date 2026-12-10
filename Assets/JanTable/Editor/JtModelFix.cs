@@ -25,11 +25,11 @@ using UnityEngine;
 namespace JanTable.EditorTools
 {
     /// <summary>
-    /// Assets/JanTable/Models/ の FBX を取り込むときの直し（FBX を入れ替えても毎回かかる）。
-    /// 1) ちらつき（Z ファイティング）を消す: 別の部品（つながった面のかたまり）の面どうしが、同じ向き・同じ平面で重なっていたら、
+    /// Assets/JanTable/Models/ の FBX を取り込むときの修正（FBX を入れ替えても毎回かかる）。
+    /// 1) ちらつき（Z ファイティング）を消す: 別のパーツ（連結成分）の面どうしが、同じ向き・同じ平面で重なっていたら、
     ///    手前に見せたい側の面を PushM（1 mm）だけ前に出す。どちらを出すかはマテリアルの順（MatOrder。数の大きい方が手前）、
-    ///    同じなら小さい部品（飾りの側）。
-    /// 2) ライトマップの UV を作る（ライトをベイクする静的な物: 部屋・卓）。
+    ///    同じなら小さいパーツ（飾りの側）。
+    /// 2) ライトマップの UV を作る（ライトをベイクする静的なオブジェクト: 部屋・卓）。
     /// </summary>
     public class JtModelFix : AssetPostprocessor
     {
@@ -62,7 +62,7 @@ namespace JanTable.EditorTools
             if (LightmapUv.Contains(System.IO.Path.GetFileName(assetPath)))
             {
                 mi.generateSecondaryUV = true;
-                mi.secondaryUVPackMargin = 12f; // 既定の 4 では、細かい面の多い部屋で UV の島が重なる
+                mi.secondaryUVPackMargin = 12f; // 既定の 4 では細かい面の多い部屋で UV アイランドが重なる
             }
         }
 
@@ -96,17 +96,17 @@ namespace JanTable.EditorTools
 
         static int Find(int[] p, int x) { while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; } return x; }
 
-        // 1 回分: 重なった面を探して前に出す。前に出した面（部品・平面）の数を返す
-        // sinkBack: 前に出しても解けなかった重なり（4 回目から）は、奥の面を自分の厚みの中へ下げる
+        // 1 回分: 重なった面を探して前に出す。前に出した面（パーツ・平面）の数を返す
+        // sinkBack: 前に出しても解けなかった重なり（4 回目から）は、奥の面を法線の逆向き（パーツの内側）へ下げる
         static int Fix(Mesh m, string[] mat, float tol, float push, float minArea, bool sinkBack, ref int moved)
         {
             var v = m.vertices;
             float q = tol * 0.05f;
-            // 同じ位置の頂点をまとめる（面の向きで頂点が分かれていても、同じ部品として扱う）
+            // 同じ位置の頂点をまとめる（面の向きで頂点が分かれていても、同じパーツとして扱う）
             var weld = new int[v.Length];
             var map = new Dictionary<long, int>();
             for (int i = 0; i < v.Length; i++) { long k = PosKey(v[i], q); if (!map.TryGetValue(k, out int w)) map[k] = w = map.Count; weld[i] = w; }
-            // 部品: 辺（同じ位置の 2 頂点）を共有する三角形のかたまり（点で接するだけの別の部材は分ける）
+            // パーツ（連結成分）: 辺（同じ位置の 2 頂点）を共有する三角形のかたまり（点で接するだけの別の部材は分ける）
             var all = new List<Tri>();
             for (int sm = 0; sm < m.subMeshCount; sm++)
             {
@@ -144,7 +144,7 @@ namespace JanTable.EditorTools
                 islArea[t.isl] = (islArea.TryGetValue(t.isl, out float x) ? x : 0f) + t.area;
                 if (t.area >= minArea * 0.01f) tris.Add(t);
             }
-            // 面のかたまり: 辺を共有し、同じ平面にある三角形（前に出す単位。同じ部品の中で重なった 2 つの面も分けられる）
+            // 同一平面の面のグループ: 辺を共有し、同じ平面にある三角形（前に出す単位。同じパーツの中で重なった 2 つの面も分けられる）
             var par2 = new int[tris.Count];
             for (int i = 0; i < par2.Length; i++) par2[i] = i;
             var edge2 = new Dictionary<long, List<int>>();
@@ -169,7 +169,7 @@ namespace JanTable.EditorTools
                 var t = tris[i]; t.reg = Find(par2, i); tris[i] = t;
                 regArea[t.reg] = (regArea.TryGetValue(t.reg, out float x) ? x : 0f) + t.area;
             }
-            // 平面ごとに分ける（向きを量子化・距離を tol*4 の箱に）
+            // 平面ごとに分ける（向きを量子化・距離を幅 tol*4 のバケットに）
             var buckets = new Dictionary<long, List<int>>();
             float dq = tol * 4f;
             Func3 key = (n, d, off) => ((((long)Mathf.Round(n.x * 50f) + 64) * 128 + ((long)Mathf.Round(n.y * 50f) + 64)) * 128 + ((long)Mathf.Round(n.z * 50f) + 64)) * 4000003L + ((long)Mathf.Floor(d / dq) + off);
@@ -179,7 +179,7 @@ namespace JanTable.EditorTools
                 if (!buckets.TryGetValue(k, out var l)) buckets[k] = l = new List<int>();
                 l.Add(i);
             }
-            var pushSet = new HashSet<int>(); // 前に出す面のかたまり
+            var pushSet = new HashSet<int>(); // 前に出す同一平面の面のグループ
             var pushList = new List<(int reg, Vector3 n, int other)>();
             foreach (var kv in buckets)
             {
@@ -209,8 +209,8 @@ namespace JanTable.EditorTools
                 Debug.Log(sb.ToString());
             }
             if (pushList.Count == 0) return 0;
-            // 前に出す: その面のかたまりの頂点の位置を、同じ部品の中で同じ位置の頂点ごと（面の向きで分かれた隣の面の頂点も）動かす。
-            // ただし相手の面（重なっていた方）だけが使う頂点は動かさない（同じ部品の中の重なりで、相手まで一緒に動かないように）
+            // 前に出す: その同一平面の面のグループの頂点の位置を、同じパーツの中で同じ位置の頂点ごと（面の向きで分かれた隣の面の頂点も）動かす。
+            // ただし相手の面（重なっていた方）だけが使う頂点は動かさない（同じパーツの中の重なりで、相手まで一緒に動かないように）
             var regVerts = new Dictionary<int, HashSet<int>>();
             foreach (var t in tris)
             {

@@ -23,7 +23,7 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 山（136 枚）。種からシャッフルし、王牌 14 枚・ドラ表示牌・嶺上牌を管理する。
+    /// 山（136 枚）。シードからシャッフルし、王牌 14 枚・ドラ表示牌・嶺上牌を管理する。
     /// 並び: tiles[0..] がツモ山の先頭。tiles[122..135] が王牌（14 枚）。
     /// 王牌の中: +0〜+3 嶺上牌、+4,+6,+8,+10,+12 ドラ表示牌、+5,+7,+9,+11,+13 裏ドラ表示牌。
     /// カンのたびにツモ山の末尾が 1 枚減る（王牌を 14 枚に保つ扱い）。
@@ -43,7 +43,7 @@ namespace JanTable
         [System.NonSerialized] public int doraRevealed;
         [System.NonSerialized] public int rngState;
 
-        /// <summary>種から山を作る。同じ種なら同じ並び（種は負でもよい）。</summary>
+        /// <summary>シードから山を作る。同じシードなら同じ並び（シードは負でもよい）。</summary>
         public void Init(int seed)
         {
             tiles = new int[TileTotal];
@@ -95,7 +95,7 @@ namespace JanTable
         }
 
         /// <summary>嶺上牌を 1 枚引く（カンの後）。カンの回数が増え、ツモ山の末尾が 1 枚減る。4 回目より後は -1。
-        /// カンドラは別に RevealKanDora を呼ぶ（暗槓はすぐ・明槓と加槓は打牌の後、など進行側で決める）。</summary>
+        /// カンドラは別に RevealKanDora を呼ぶ（暗槓はすぐ・明槓と加槓は打牌の後、など対局を進める側で決める）。</summary>
         public int DrawRinshan()
         {
             if (rinshanUsed >= 4) return -1;

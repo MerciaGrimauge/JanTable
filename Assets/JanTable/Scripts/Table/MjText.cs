@@ -38,7 +38,7 @@ namespace JanTable
         public const string BtnRon = "ロン";
         public const string BtnTsumo = "ツモ";
         public const string BtnRiichi = "リーチ";
-        public const string BtnKyuushu = "流す";              // ボタンの幅に収まるように短く。添え書きに「九種九牌」
+        public const string BtnKyuushu = "流す";              // ボタンの幅に収まるように短く。サブラベルに「九種九牌」
         public const string BtnSubKyuushu = "九種九牌";
         public const string BtnPass = "パス";
         public const string BtnCancel = "やめる";
@@ -46,16 +46,16 @@ namespace JanTable
         public const string BtnNext = "次の局へ";
         public const string BtnSubNoYaku = "役なし注意";   // 鳴くと役が無くなりそうなとき（近似）
 
-        // パネルの案内（主の文は 1 行だけ）
+        // パネルの案内（メインのメッセージは 1 行だけ）
         public const string InfoDiscard = "捨てる牌を 1 枚押してください"; // 半荘の最初の 3 手番か、5 秒操作が無いときだけ
         public const string InfoWin = "上がれます！";
         public const string InfoRiichiPick = "光っている牌から 1 枚選んで捨てます";
         public const string InfoRespond = "もらう？ いらなければパス"; // 半荘で最初の 1 回
         public const string InfoRespondShort = "もらう？";              // 2 回目から
         public const string InfoKanTurn = "カンする？ しないなら牌を捨てる"; // 自分の番のカン（半荘で最初の 1 回の場面だけ）
-        public const string BtnSubRiichiFuriten = "フリテン: ロン不可";       // リーチの添え書き: どの牌を切ってもフリテン
+        public const string BtnSubRiichiFuriten = "フリテン: ロン不可";       // リーチのサブラベル: どの牌を切ってもフリテン
         public const string BtnSubRiichiFuritenSome = "切り方でフリテン";     // 切る牌によってはフリテン（どの牌かは出さない）
-        public const string BtnSubNoRiichi = "リーチ不可";              // 門前を崩す鳴きのボタンの添え書き（役なし注意を優先）
+        public const string BtnSubNoRiichi = "リーチ不可";              // 門前を崩す鳴きのボタンのサブラベル（役なし注意を優先）
 
         // 操作の説明（ポン・チー・カンの長い説明は半荘で最初の 1 回だけ）。
         // 文の調子は「〜にする（〜）」の形にそろえる。長い方も、短い方に「何を使うか」を足しただけにする
@@ -118,12 +118,12 @@ namespace JanTable
         public const string LabelYou = "あなた";
         /// <summary>人の席だが、その人がもうインスタンスに居ない（抜けた席になるまでの間・終局の後）</summary>
         public const string LabelGone = "抜けた人";
-        /// <summary>対局中の抜けた席（人が居ない。進行役が既定の操作で進める）</summary>
+        /// <summary>対局中の抜けた席（人が居ない。卓の Owner（NetTable の Owner）が既定の操作で進める）</summary>
         public const string LabelAbsent = "（空席・自動）";
         /// <summary>対局の前に、だれも座っていない席</summary>
         public const string LabelEmpty = "空席";
         public const string LabelHonba = "本場";
-        public const string LabelDoraIs = "ドラ: "; // 手元の帯の実際のドラ
+        public const string LabelDoraIs = "ドラ: "; // スコアバーの実際のドラ
         public const string CutinTsumo = "ツモ！";   // 上がりのカットイン
         public const string CutinRon = "ロン！";
         public const string LabelKyotaku = "場のリーチ棒"; // 「供託」は初心者に通じないため
@@ -132,13 +132,13 @@ namespace JanTable
         public const string LabelHan = "翻";
         public const string LabelPoint = "点";
         public const string LabelDealer = "親";
-        public const string LabelDora = "ドラ表示";   // 卓のドラ表示牌の札（ドラそのものは手牌とボタンの牌の印で示す）
+        public const string LabelDora = "ドラ表示";   // 卓のドラ表示牌のラベル（DoraLabel。ドラそのものは手牌とボタンの牌の印で示す）
         public const string LabelWaitPre = "待ち: ";
         public const string LabelWaitNoYaku = "（役が無いので、このままでは上がれません）"; // 待ちの全部で役が無いとき
         // 待ちの牌を自分で捨てているとき（リーチしてから、ロンできなかった後に初めて分かるため）
         public const string LabelWaitFuriten = "（待ちの牌を自分で捨てているので、ロンはできません。ツモなら上がれます）";
         public const string HelpDora = "赤い点: ドラ（上がると点が増える牌）";            // 初めて印が出た手番だけ
-        // 開始前（と終局の後）の板
+        // 開始前（と終局の後）のパネル
         public const string LabelIdle = "椅子に座って「始める」\n（4 人そろうと始められます）";
         public const string LabelTitle = "はじめての麻雀卓";
         public const string LabelSeatedPre = "座っている人: ";
@@ -170,10 +170,10 @@ namespace JanTable
         // 本場・場のリーチ棒で点が動いた最初の局だけ添える（意味をここで伝える）
         public const string ResKyotakuNote = "（場のリーチ棒: 前にリーチで出た 1000 点。上がった人がもらいます）";
         public const string ResHonbaNote = "（本場: 親が続いた・流局した数。1 本場ごとに上がりが 300 点増えます）";
-        // 対局中に立った人へ（中央の板）
+        // 対局中に立った人へ（中央のパネル）
         public const string StandGracePre = "席に戻ると続けられます（あと ";
         public const string StandGracePost = " 秒）";
-        // 手元の風（帯の下の行。自分の風と場の風が分かるように）
+        // 自風・場風（スコアバーの下の行。自風と場風が分かるように）
         public const string WindMinePre = "あなたの風 ";
         public const string WindFieldPre = "　場の風 ";
         public const string WindNote = "　（この 2 つと 白・發・中 は、3 枚そろえると役）";
@@ -199,7 +199,7 @@ namespace JanTable
         [System.NonSerialized] public string[] levelName;   // MjYaku.L_*
         [System.NonSerialized] public string[] kindName;    // 34 種
         [System.NonSerialized] public string[] endName;     // MjGame.End_*
-        [System.NonSerialized] public string[] yakuNote;    // MjYaku.Y_* ごとの一言（結果の板だけ）
+        [System.NonSerialized] public string[] yakuNote;    // MjYaku.Y_* ごとの一言（結果のパネルだけ）
         [System.NonSerialized] public string[] yakuName;    // MjYaku.Y_* ごとの表示名（ふだんの呼び名。役満は漢字に読み仮名）
         [System.NonSerialized] bool inited;
 
@@ -309,11 +309,11 @@ namespace JanTable
             Init();
             if (guideTitle != null) return;
             // 初心者が局と半荘の進み方を追えるよう、2 ページ目を「1 局の流れ」、最後のページを「読み方」にする。
-            // 読みの特殊な言葉には、そのページで最初に出る所に小さな灰色の読みを添える（Y。uGUI の Text にルビは無いので、後ろに添える）
+            // 読みの特殊な言葉にはそのページで最初に出る所に小さな灰色の読みを添える（Y。uGUI の Text にルビは無いので、後ろに添える）
             guideTitle = new string[] { "遊び方", "1 局の流れ", "次の局と対局の終わり", "ボタンの意味", "役（よく出る物）", "役（2 翻から）", "役（大きい物）", "点数のめやす", "読み方" };
             guideBody = new string[9];
             guideBody[0] =
-                // 行は手で改行する（自動の折り返しだと読みや語が行をまたいで割れるため）。続きの行は全角の空きで始める
+                // 行は手で改行する（自動の折り返しだと読みや語が行をまたいで割れるため）。続きの行は全角スペースで始める
                 "・" + Y("牌", "パイ") + "は " + Y("萬子", "マンズ") + "・" + Y("筒子", "ピンズ") + "・" + Y("索子", "ソーズ") + " の 1〜9 と\n" +
                 "　字の牌（東南西北・白發中）。読めない字は 9 ページの「読み方」へ\n" +
                 "・手の 13 枚に 1 枚引いて、1 枚捨てる。これを順番にくり返します\n" +
@@ -382,7 +382,7 @@ namespace JanTable
                 "<color=#AEB4BE>ほかに " + Y("小四喜", "ショウスーシー") + "・" + Y("大四喜", "ダイスーシー") + "・" + Y("清老頭", "チンロートー") + "\n" +
                 Y("四槓子", "スーカンツ") + "・" + Y("九蓮宝燈", "チューレンポートー") + "\n" + Y("天和", "テンホー") + "・" + Y("地和", "チーホー") + "</color>";
             guideBody[7] =
-                // 列をそろえる表にせず、「翻 → 点」の 1 行ずつにする（列の空きが行ごとにずれて見えるため）
+                // 列をそろえる表にせず、「翻 → 点」の 1 行ずつにする（列の間隔が行ごとにずれて見えるため）
                 "<color=#AEB4BE>子（親でない人）の点。親は 1.5 倍</color>\n" +
                 "<color=#AEB4BE>" + Y("翻", "ハン") + " = 役とドラの数の合計。多いほど高い</color>\n" +
                 "1〜4 翻 → <b>1000〜7700 点</b>くらい（形で変わる）\n" +
@@ -410,7 +410,7 @@ namespace JanTable
                 "四家立直 スーチャリーチ・四開槓 スーカイカン\n" +
                 "流し満貫 ナガシマンガン・頭ハネ アタマハネ\n" +
                 "責任払い セキニンバライ";
-            // 半角の空きで行が折れて「1 / 枚」と分かれないよう、空きは折れない空き（U+00A0）にする
+            // 半角スペースで行が折れて「1 / 枚」と分かれないよう、スペースはノーブレークスペース（U+00A0）にする
             for (int i = 0; i < guideBody.Length; i++) guideBody[i] = guideBody[i].Replace(" ", " ");
         }
 
@@ -430,8 +430,8 @@ namespace JanTable
 
         public string Wind(int w) { return windName[w & 3]; }
 
-        /// <summary>手元の風の行（自分の風 mine・場の風 field。0〜3 が東南西北）。</summary>
-        /// <summary>短い手元の風（凡例・待ちの行と同じ行に添える）。</summary>
+        /// <summary>自風・場風の行（自風 mine・場風 field。0〜3 が東南西北）。</summary>
+        /// <summary>短い自風・場風の表記（凡例・待ちの行と同じ行に添える）。</summary>
         public string WindShort(int mine, int field)
         {
             return WindMinePre + Wind(mine) + "・場の風 " + Wind(field);

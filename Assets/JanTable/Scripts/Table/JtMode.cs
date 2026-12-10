@@ -26,7 +26,7 @@ namespace JanTable
     /// <summary>
     /// 卓のモード: 0 ふつうの卓・1 初心者卓（トビ無し・ヒント多め）。
     /// 決められるのは、インスタンスのオーナーが居ればその人、居なければ VRChat のマスター（マスターは VRChat が自動で付け替える）。
-    /// 変えられるのは対局の前・終局の後だけ。対局のルールは、NetTable が始める時にこの値を対局の同期（sRules）に写す。
+    /// 変えられるのは対局の前・終局の後だけ。対局のルールは、NetTable が始める時にこの値を対局の同期（sRules）にコピーする。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class JtMode : UdonSharpBehaviour
@@ -51,7 +51,7 @@ namespace JanTable
         public const int Mode_Normal = 0, Mode_Beginner = 1;
         public int GetMode() { return sMode; }
         public int GetLength() { return sLength; }
-        /// <summary>対局の同期に写す値（MjGame.ApplyRules）。bit 0 初心者卓・bit 1〜2 局の数。</summary>
+        /// <summary>対局の同期にコピーする値（MjGame.ApplyRules）。bit 0 初心者卓・bit 1〜2 局の数。</summary>
         public int GetRules()
         {
             return (sMode == Mode_Beginner ? 1 : 0) | ((sLength & 3) << 1);

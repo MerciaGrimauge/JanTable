@@ -25,7 +25,7 @@ namespace JanTable
 {
     /// <summary>
     /// 椅子 1 脚。押すと座る（同じ GameObject の VRCStation）。座ったら MjTable にその席を知らせる。
-    /// 対局中は、自分の席か、抜けた人の空いた席にだけ座れる（席の入れ替えは半荘の間だけ）。
+    /// 対局中は自分の席か、抜けた人の空いた席にだけ座れる（席の入れ替えは半荘の間だけ）。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MjSeat : UdonSharpBehaviour

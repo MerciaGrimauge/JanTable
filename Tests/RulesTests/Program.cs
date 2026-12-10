@@ -189,7 +189,7 @@ static class P
 
     static void TestWall(MjWall w)
     {
-        // int だけの xorshift が uint の xorshift32 と同じ列か
+        // int だけの xorshift が uint の xorshift32 と同じ乱数列か
         w.Init(-7);
         w.rngState = -7;
         uint x = unchecked((uint)-7);
@@ -533,7 +533,7 @@ static class P
         Check("空テンパイ: 尽きた 4p だけ外す", ag.CalcWaitsWithMelds(h3, mc) && ag.waitCount == 1 && ag.waitKinds[0] == K("1p"), "n=" + ag.waitCount);
     }
 
-    // ---- 素朴な参照の実装（テストだけ。再帰で全部試す。速さの工夫なし） ----
+    // ---- 素朴な参照実装（テストだけ。再帰で全部試す。速さの工夫なし） ----
     static bool NaiveMelds(int[] c)
     {
         int k = -1;
@@ -573,7 +573,7 @@ static class P
         return false;
     }
 
-    // 速くした判定を、素朴な実装と突き合わせる。手の大きさ（14・11・8・5 枚）と牌の寄せ方を種で変える
+    // 速くした判定を、素朴な実装と突き合わせる。手の大きさ（14・11・8・5 枚）と牌の寄せ方をシードで変える
     static void TestFuzzNaive(MjWall w)
     {
         int mAgari = 0, mWaits = 0, mTenpai = 0, mRiichi = 0, agariN = 0, tenpaiN = 0;
@@ -623,7 +623,7 @@ static class P
             if (tp != (brute > 0)) mTenpai++;
             if (tp) tenpaiN++;
             c[drop]++;
-            // 立直の宣言牌: 分けて回す版（3 種ずつ）と一度に回す版、素朴な版が一致するか
+            // 立直の宣言牌: 分けて回す実装（3 種ずつ）と一度に回す実装、素朴な実装が一致するか
             if (size == 14)
             {
                 var expect = new List<int>();
@@ -690,7 +690,7 @@ static class P
                 yk.inWinKind = wk; yk.inRiichi = true; yk.inSeatWind = 1;
                 if (!yk.Evaluate()) evalErr++;
             }
-            // 13 枚にして、待ち = 1 枚足しで和了の物
+            // 13 枚にして、待ち = 1 枚足すと和了になる物
             int drop = -1; for (int k = 33; k >= 0; k--) if (c[k] > 0) { drop = k; break; }
             c[drop]--;
             ag.CalcWaits(c);

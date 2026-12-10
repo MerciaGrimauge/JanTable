@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Scripts/Net/JtNetApi.cs の偽物（同じ名前・同じメソッド）。模擬の世界（World）の 1 クライアントとして答える。
+// Scripts/Net/JtNetApi.cs のフェイク（同じ名前・同じメソッド）。シミュレーターの World の 1 クライアントとして答える。
 using UdonSharp;
 
 namespace JanTable

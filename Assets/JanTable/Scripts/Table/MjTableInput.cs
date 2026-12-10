@@ -23,8 +23,8 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 人の操作の入口。パネルのボタンはすべてここを通す。
-    /// 同期（Scripts/Net の NetTable）があれば、席の同期の物に書いて進行役が列に足す。
+    /// 人の操作を受けるクラス。パネルのボタンはすべてここを通す。
+    /// 同期（Scripts/Net の NetTable）があれば、席の同期用のオブジェクトに書いて卓の Owner（NetTable の Owner）がキューに足す。
     /// 無ければローカルの MjGame.SubmitAction に直接渡す。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
@@ -40,7 +40,7 @@ namespace JanTable
         /// <summary>席 seat の操作（MjGame.A_*）を出す。受け付けられたら true。</summary>
         public bool Submit(int seat, int type, int arg)
         {
-            // 同期があれば、席の同期の物に書いて進行役に送る（true は「送った」。受け付けは列に入ってから分かる）
+            // 同期があれば、席の同期用のオブジェクトに書いて卓の Owner に送る（true は「送った」。受け付けはキューに入ってから分かる）
             bool ok = net != null ? net.Submit(seat, type, arg) : game.SubmitAction(seat, type, arg);
             if (ok) submitCount++;
             else rejectCount++;

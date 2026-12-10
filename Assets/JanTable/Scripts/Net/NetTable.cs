@@ -23,21 +23,21 @@ using UnityEngine;
 namespace JanTable
 {
     /// <summary>
-    /// 卓の同期（1 つ）。Owner が卓の進行役。
-    /// 送る物: 対局の番号・状態・種・起家・席ごとの人の番号・席ごとの受け取った通し番号・操作の列（int を 1 件 1 つ）。
-    /// 列は、末尾の ChunkSize 件までをこの物で送り、埋まった区切りは NetLogChunk に移す（毎回全部を送らないため）。
-    /// 全員が自分のクライアントで MjGame を同じ列で再生する。進行役は席の操作を検証して列に足す。表示側は MjGame.Tick を呼ばない（ここで呼ぶ）。
-    /// 対局の途中で人が抜けた席（席の人が 0）は、進行役が時間切れと同じ既定の操作（ツモ切り・鳴かない・上がらない）を absentActionDelay 秒（既定 0.5 秒）後に入れる。
-    /// 空いた席には、対局の途中でも座れる（座った人がその席の続きを打つ）。
+    /// 卓の同期オブジェクト（1 つ）。この Owner（卓の Owner）が対局を進める。
+    /// 同期する変数: 対局の番号・状態・シード・起家・席ごとの人の番号・席ごとの受け取った通し番号・ログ（int を 1 件 1 つ）。
+    /// ログは、末尾の ChunkSize 件までをこのオブジェクトで送り、埋まったチャンクは NetLogChunk に移す（毎回全部を送らないため）。
+    /// 全員が自分のクライアントで MjGame を同じログで再生する。卓の Owner は席の操作を検証してログに足す。表示側は MjGame.Tick を呼ばない（ここで呼ぶ）。
+    /// 対局の途中で人が抜けた席（席の人が 0）は、卓の Owner が時間切れと同じ既定の操作（ツモ切り・鳴かない・上がらない）を absentActionDelay 秒（既定 0.5 秒）後に入れる。
+    /// 空いた席には対局の途中でも座れる（座った人がその席の続きを打つ）。
     /// 使い方は Scripts/Net/README.md。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class NetTable : UdonSharpBehaviour
     {
-        // ---------------- 部品（Inspector でつなぐ） ----------------
+        // ---------------- 参照（Inspector で割り当てる） ----------------
         public MjGame game;
         public NetSeat[] seats;        // 4
-        public NetLogChunk[] chunks;   // 区切りの物（ChunkSize × この数＋ChunkSize 件まで）
+        public NetLogChunk[] chunks;   // チャンクのオブジェクト（ChunkSize × この数＋ChunkSize 件まで）
         public JtNetApi api;
         /// <summary>始めるのに要る、座っている人の数。既定は 4（4 人がそろったら始められる）。</summary>
         public int minPlayersToStart = 4;
@@ -56,28 +56,28 @@ namespace JanTable
         [System.NonSerialized] float[] standSince;
         /// <summary>局の結果を見せる秒数。</summary>
         public float roundEndSeconds = 8f;
-        /// <summary>列を送る間隔の下限（秒）。この間の操作はまとめて送る。</summary>
+        /// <summary>ログを送る間隔の下限（秒）。この間の操作はまとめて送る。</summary>
         public float sendInterval = 0.2f;
         /// <summary>再生: 1 フレームに入れる操作の数の上限と、時間の上限（ミリ秒）。</summary>
         public int replayMaxPerFrame = 16;
         public float replayBudgetMs = 3f;
         /// <summary>
-        /// 追いつき中でないときの、1 フレームに再生する件数（1 件の中が重いので、ふつうは 1）。
-        /// 遅れが replayCatchUpLag 件を超えたら追いつき中とみなし、replayMaxPerFrame・replayBudgetMs で回す（後から来た人・作り直し）。
+        /// キャッチアップ中でないときの、1 フレームに再生する件数（1 件の中が重いので、ふつうは 1）。
+        /// 遅れが replayCatchUpLag 件を超えたらキャッチアップ中とみなし、replayMaxPerFrame・replayBudgetMs で回す（後から来た人・作り直し）。
         /// </summary>
         public int replayLivePerFrame = 1;
         public int replayCatchUpLag = 8;
-        /// <summary>MjGame.splitTicks（打牌の後の段を別の Tick に分ける）を game に入れる。列の中身は変わらない。</summary>
+        /// <summary>MjGame.splitTicks（打牌の後の段階を別の Tick に分ける）を game に入れる。ログの中身は変わらない。</summary>
         public bool useSplitTicks = true;
         /// <summary>卓の人が 1 人のとき、局の結果で自動で進まず RequestProceed を待つ。2 人以上・0 人は roundEndSeconds で自動。</summary>
         public bool soloWaitProceed = true;
         [System.NonSerialized] bool proceedRequested;
-        /// <summary>欠けた区切りを、進行役でないクライアントが書き直すまでの秒数。</summary>
+        /// <summary>欠けたチャンクを、卓の Owner でないクライアントが書き直すまでの秒数。</summary>
         public float repairDelay = 3f;
-        /// <summary>番の時間切れ（秒）。卓の人が 1 人のとき（0 以下は無し）と、2 人以上のとき。切れたら MjGame.SubmitDefaultAction。</summary>
+        /// <summary>手番の時間切れ（秒）。卓の人が 1 人のとき（0 以下は無し）と、2 人以上のとき。切れたら MjGame.SubmitDefaultAction。</summary>
         public float turnTimeSolo = 0f;
         public float turnTimeMulti = 60f;
-        /// <summary>進行役でない人の「始める」の頼み（省略可。無ければネットワークのイベントで頼む）。</summary>
+        /// <summary>卓の Owner でない人の「始める」のリクエスト（省略可。無ければネットワークのイベントでリクエストを送る）。</summary>
         public NetStartRequest startRequest;
 
         public const int ChunkSize = 128;
@@ -85,28 +85,28 @@ namespace JanTable
         public const int S_Playing = 1;
         public const int S_Ended = 2;
 
-        // ---------------- 同期する物 ----------------
+        // ---------------- 同期する変数 ----------------
         [UdonSynced] int sGameNo = 0;      // 対局の番号（始めるたびに 1 増える。0 はまだ無い）
         [UdonSynced] int sState = 0;       // S_*
         [UdonSynced] int sSeed = 0;
         [UdonSynced] int sDealer = 0;
         [UdonSynced] int[] sSeatPlayer = new int[4]; // 今その席で打っている人（0 は抜けた・空き）
         [UdonSynced] int[] sSeatSeq = new int[4];    // 席ごとに、受け取った操作の通し番号
-        [UdonSynced] int sLogTotal = 0;    // 列の件数
-        [UdonSynced] int sChunkCount = 0;  // NetLogChunk に移した区切りの数
-        [UdonSynced] int[] sTail = new int[ChunkSize]; // 区切りに移していない末尾（sLogTotal − sChunkCount×ChunkSize 件）
-        // 時間切れ: 席ごとの「今の番」の始まり。キーは番が始まった時の列の件数（-1 は番でない）、時刻はサーバーの時刻（ミリ秒）
+        [UdonSynced] int sLogTotal = 0;    // ログの件数
+        [UdonSynced] int sChunkCount = 0;  // NetLogChunk に移したチャンクの数
+        [UdonSynced] int[] sTail = new int[ChunkSize]; // チャンクに移していない末尾（sLogTotal − sChunkCount×ChunkSize 件）
+        // 時間切れ: 席ごとの「今の手番」の始まり。キーは手番が始まった時のログの件数（-1 は手番でない）、時刻はサーバーの時刻（ミリ秒）
         [UdonSynced] int[] sWaitKey = new int[] { -1, -1, -1, -1 };
         [UdonSynced] int[] sWaitSince = new int[4];
         [UdonSynced] int sTimeLimitMs = 0; // 今の時間切れ（0 は無し）
-        [UdonSynced] int sReqHandled = 0;  // 受け取った「始める」の頼みの通し番号
+        [UdonSynced] int sReqHandled = 0;  // 受け取った「始める」のリクエストの通し番号
         [UdonSynced] int sRules = 0;       // 対局のルール。bit 0 初心者卓・bit 1〜2 局の数（0 半荘・1 東風戦・2 一荘戦）。始めた時の JtMode の値（MjGame.ApplyRules）
 
         // ---------------- 自分のクライアントの状態 ----------------
         [System.NonSerialized] bool inited;
         [System.NonSerialized] int localGameNo;     // 自分の MjGame が再生している対局
         [System.NonSerialized] bool wasOwner;
-        [System.NonSerialized] bool active;         // 進行役として列に足している
+        [System.NonSerialized] bool active;         // 卓の Owner としてログに足している
         [System.NonSerialized] bool dirty;
         [System.NonSerialized] bool sendNow;
         [System.NonSerialized] float lastSend;
@@ -116,20 +116,20 @@ namespace JanTable
         [System.NonSerialized] float lastResend = -100f;
         [System.NonSerialized] int absentKey = -1;
         [System.NonSerialized] float absentAt;
-        [System.NonSerialized] public int statResendReq;  // 区切りの送り直しを頼んだ回数
+        [System.NonSerialized] public int statResendReq;  // チャンクの送り直しをリクエストした回数
         [System.NonSerialized] int[] tmpChunk;
         [System.NonSerialized] public int viewEpoch;      // 自分の MjGame を最初から作り直した回数（表示は変わったら全部描き直す）
         [System.NonSerialized] public int statResync;     // 食い違いで作り直した回数
-        [System.NonSerialized] public int statAccepted;   // 進行役として受け付けた席の操作
-        [System.NonSerialized] public int statRejected;   // 進行役として捨てた席の操作（合わない）
-        [System.NonSerialized] public int statRepaired;   // 欠けた区切りを書き直した数
-        [System.NonSerialized] public int statTakeovers;  // 進行役になった回数
-        [System.NonSerialized] public bool overflow;      // 列が入り切らなかった（chunks を増やす）
-        [System.NonSerialized] public int statTimeouts;   // 進行役として入れた時間切れの操作
-        [System.NonSerialized] public int statAbsentActs; // 進行役として入れた、抜けた席の既定の操作
+        [System.NonSerialized] public int statAccepted;   // 卓の Owner として受け付けた席の操作
+        [System.NonSerialized] public int statRejected;   // 卓の Owner として捨てた席の操作（合わない）
+        [System.NonSerialized] public int statRepaired;   // 欠けたチャンクを書き直した数
+        [System.NonSerialized] public int statTakeovers;  // 卓の Owner になった回数
+        [System.NonSerialized] public bool overflow;      // ログが入り切らなかった（chunks を増やす）
+        [System.NonSerialized] public int statTimeouts;   // 卓の Owner として入れた時間切れの操作
+        [System.NonSerialized] public int statAbsentActs; // 卓の Owner として入れた、抜けた席の既定の操作
         [System.NonSerialized] public int statSeatTaken;  // 対局の途中で、空いた席に人が座った回数
         [System.NonSerialized] public int statStartRefused; // 人が足りなくて始めなかった回数
-        [System.NonSerialized] public int statMinTimeoutWaitMs = 2147483647; // 時間切れにした番の、始まりからの最短の時間（時間の上限より短くないはず）
+        [System.NonSerialized] public int statMinTimeoutWaitMs = 2147483647; // 時間切れにした手番の、始まりからの最短の時間（時間の上限より短くないはず）
 
         void InitLocal()
         {
@@ -150,11 +150,11 @@ namespace JanTable
             NetStep();
         }
 
-        /// <summary>毎フレームの処理（Update から呼ぶ。.NET の模擬からも直接呼ぶ）。</summary>
+        /// <summary>毎フレームの処理（Update から呼ぶ。.NET のシミュレーターからも直接呼ぶ）。</summary>
         public void NetStep()
         {
             InitLocal();
-            // 同期が落ち着く前は、持ち主と取り違えていても持ち主の処理をしない（入った直後の誤認への備え）
+            // 同期が落ち着く前は、Owner と取り違えていても Owner の処理をしない（入った直後の誤認への備え）
             bool owner = api.IsOwner(this) && api.NetworkSettled();
             if (owner && !wasOwner) BecomeOwner();
             if (!owner) active = false;
@@ -162,7 +162,7 @@ namespace JanTable
 
             if (sGameNo > 0 && sGameNo != localGameNo) StartLocal();
             bool caughtUp = Replay();
-            // 分けた段（打牌の後の応答の判定・応答の決定・次のツモ）を、新しい操作が無いフレームでも 1 段ずつ進める
+            // 分けた段階（打牌の後の応答の判定・応答の決定・次のツモ）を、新しい操作が無いフレームでも 1 段階ずつ進める
             if (game.HasPendingSteps()) game.Tick();
             RepairChunks(owner);
             if (!owner) return;
@@ -172,17 +172,17 @@ namespace JanTable
         }
 
         // =====================================================================
-        // 表示・入力から呼ぶ物
+        // 表示・入力から呼ぶメソッド
         // =====================================================================
 
-        /// <summary>表示側の入力の入口。自分の席の操作を送る（MjGame.SubmitAction の代わり）。送れたら true。</summary>
+        /// <summary>表示側から入力を受けるメソッド。自分の席の操作を送る（MjGame.SubmitAction の代わり）。送れたら true。</summary>
         public bool Submit(int seat, int type, int arg)
         {
             if (seat < 0 || seat >= seats.Length) return false;
             return seats[seat].SubmitLocal(type, arg);
         }
 
-        /// <summary>「始める」。進行役なら始め、そうでなければ進行役に頼む（届かなければもう一度押す）。人が足りなければ始めない。</summary>
+        /// <summary>「始める」。卓の Owner なら始め、そうでなければ卓の Owner にリクエストを送る（届かなければもう一度押す）。人が足りなければ始めない。</summary>
         public void RequestStart()
         {
             if (sState == S_Playing) return;
@@ -204,7 +204,7 @@ namespace JanTable
             return n;
         }
 
-        /// <summary>今座っている人の数（席の物の Owner と座っている人が同じ物だけ。同じ人が 2 席に居れば 1 と数える）。</summary>
+        /// <summary>今座っている人の数（席のオブジェクトの Owner と座っている人が同じものだけ。同じ人が 2 席に居れば 1 と数える）。</summary>
         public int SeatedCount()
         {
             int n = 0;
@@ -233,7 +233,7 @@ namespace JanTable
             return game.phase == MjGame.P_RoundEnd && game.recCount == sLogTotal;
         }
 
-        /// <summary>自分が「次の局へ」を押せるか（待っていて、自分がその 1 人で、前の頼みを進行役が受け取り済み）。</summary>
+        /// <summary>自分が「次の局へ」を押せるか（待っていて、自分がその 1 人で、前のリクエストを卓の Owner が受け取り済み）。</summary>
         public bool CanRequestProceed()
         {
             if (!IsWaitingProceed()) return false;
@@ -243,8 +243,8 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 「次の局へ」。局の結果で、卓の人が 1 人のとき、その人が押す（進行役なら次のフレームで進む。進行役でなければ自分の席の同期で頼む）。
-        /// 頼めたら true。2 人以上のときは自動で進むので false。
+        /// 「次の局へ」。局の結果で、卓の人が 1 人のとき、その人が押す（卓の Owner なら次のフレームで進む。卓の Owner でなければ自分の席の同期でリクエストを送る）。
+        /// リクエストを送れたら true。2 人以上のときは自動で進むので false。
         /// </summary>
         public bool RequestProceed()
         {
@@ -253,14 +253,14 @@ namespace JanTable
             return seats[LocalSeat()].RequestProceedLocal(game.recCount);
         }
 
-        /// <summary>ネットワークのイベント（進行役で動く）。</summary>
+        /// <summary>ネットワークのイベント（卓の Owner で動く）。</summary>
         public void NetRequestStart()
         {
             if (!api.IsOwner(this)) return;
             OwnerStart();
         }
 
-        /// <summary>自分が座る・立つ（席の物を直接呼んでもよい）。</summary>
+        /// <summary>自分が座る・立つ（席のオブジェクトを直接呼んでもよい）。</summary>
         public bool SitLocal(int seat)
         {
             if (seat < 0 || seat >= seats.Length) return false;
@@ -318,12 +318,12 @@ namespace JanTable
             return -1;
         }
 
-        /// <summary>自分の MjGame が同期の列に追いついていないか（後から来た・作り直し中。表示は演出を省く）。</summary>
+        /// <summary>自分の MjGame が同期のログに追いついていないか（後から来た・作り直し中。表示は演出を省く）。</summary>
         public bool IsCatchingUp()
         {
             if (sGameNo <= 0) return false;
             if (localGameNo != sGameNo) return true;
-            return sLogTotal - game.recCount > replayCatchUpLag; // 数件の遅れ（1 フレーム 1 件の再生）は追いつき中にしない
+            return sLogTotal - game.recCount > replayCatchUpLag; // 数件の遅れ（1 フレーム 1 件の再生）はキャッチアップ中にしない
         }
 
         /// <summary>自分がその席の操作を今送れるか（表示の「操作のボタンを出す」に使う）。</summary>
@@ -334,18 +334,18 @@ namespace JanTable
             if (me <= 0 || sSeatPlayer[seat] != me) return false;
             if (game.recCount < sLogTotal) return false;
             if (!game.IsWaitingFor(seat)) return false;
-            return WaitKeyValid(seat); // 進行役が番の始まりを記録してから（数フレーム遅れることがある）
+            return WaitKeyValid(seat); // 卓の Owner が手番の始まりを記録してから（数フレーム遅れることがある）
         }
 
-        /// <summary>その席の今の番のキー（-1 は番でない・まだ届いていない）。席の操作に付けて送る。</summary>
+        /// <summary>その席の今の手番のキー（-1 は手番でない・まだ届いていない）。席の操作に付けて送る。</summary>
         public int GetWaitKey(int seat)
         {
             return WaitKeyValid(seat) ? sWaitKey[seat] : -1;
         }
 
         /// <summary>
-        /// その席の番の残り時間（秒）。時間切れが無い・その席の番でない・まだ届いていないなら -1。
-        /// 表示用（切れた時の操作は進行役が入れる。表示側は何もしない）。
+        /// その席の手番の残り時間（秒）。時間切れが無い・その席の手番でない・まだ届いていないなら -1。
+        /// 表示用（切れた時の操作は卓の Owner が入れる。表示側は何もしない）。
         /// </summary>
         public float GetTurnTimeLeft(int seat)
         {
@@ -363,7 +363,7 @@ namespace JanTable
             return sTimeLimitMs / 1000f;
         }
 
-        /// <summary>同期された番のキーが、自分の MjGame の今の番を指しているか（キーより後にその席の操作が無い）。</summary>
+        /// <summary>同期された手番のキーが自分の MjGame の今の手番を指しているか（キーより後にその席の操作が無い）。</summary>
         bool WaitKeyValid(int seat)
         {
             int k = sWaitKey[seat];
@@ -408,10 +408,10 @@ namespace JanTable
             StartLocal();
         }
 
-        /// <summary>同期の列の続きを、制限の中で MjGame に入れる。列の最後まで入っていれば true。</summary>
+        /// <summary>同期のログの続きを、制限の中で MjGame に入れる。ログの最後まで入っていれば true。</summary>
         bool Replay()
         {
-            if (sGameNo <= 0) return true; // まだ対局が無い（進行役はロビーの仕事をする）
+            if (sGameNo <= 0) return true; // まだ対局が無い（卓の Owner はロビーの処理をする）
             if (localGameNo != sGameNo) return false;
             int avail = sLogTotal;
             int sealedEnd = sChunkCount * ChunkSize;
@@ -427,7 +427,7 @@ namespace JanTable
                 {
                     int k = i / ChunkSize;
                     if (k >= chunks.Length) { overflow = true; return false; }
-                    if (!chunks[k].Has(sGameNo, k)) return false; // 区切りがまだ届いていない
+                    if (!chunks[k].Has(sGameNo, k)) return false; // チャンクがまだ届いていない
                     packed = chunks[k].Get(i - k * ChunkSize);
                 }
                 else
@@ -465,7 +465,7 @@ namespace JanTable
         {
             if (!inited) return;
             if (localGameNo != sGameNo || sGameNo <= 0) return; // NetStep で始め直す
-            // 自分が入れた分と、届いた列を比べる（進行役が替わって、届いていなかった末尾が別の物になった場合など）
+            // 自分が入れた分と、届いたログを比べる（卓の Owner が替わって、届いていなかった末尾が別の物になった場合など）
             if (game.recCount > sLogTotal) { Resync(); return; }
             int sealedEnd = sChunkCount * ChunkSize;
             int end = game.recCount;
@@ -475,7 +475,7 @@ namespace JanTable
             }
         }
 
-        /// <summary>区切りが届いた（NetLogChunk から呼ぶ）。自分が入れた分と比べる。</summary>
+        /// <summary>チャンクが届いた（NetLogChunk から呼ぶ）。自分が入れた分と比べる。</summary>
         public void OnChunkArrived(NetLogChunk c)
         {
             if (!inited || localGameNo <= 0) return;
@@ -491,7 +491,7 @@ namespace JanTable
             }
         }
 
-        /// <summary>区切りに移したと記録されているのに届いていない物を、自分が再生済みなら書き直す（進行役はすぐ、他は少し待って）。</summary>
+        /// <summary>チャンクに移したと記録されているのに届いていない物を、自分が再生済みなら書き直す（卓の Owner はすぐ、他は少し待って）。</summary>
         void RepairChunks(bool owner)
         {
             if (sGameNo <= 0 || localGameNo != sGameNo) return;
@@ -504,7 +504,7 @@ namespace JanTable
                 if (chunkMissingSince[k] < 0f) chunkMissingSince[k] = now;
                 if (game.recCount < (k + 1) * ChunkSize)
                 {
-                    // 自分も持っていない（後から来た人など）: 少し待っても届かなければ、進行役に送り直しを頼む
+                    // 自分も持っていない（後から来た人など）: 少し待っても届かなければ、卓の Owner に送り直しをリクエストする
                     if (!owner && now - chunkMissingSince[k] >= repairDelay && now - lastResendReq >= repairDelay)
                     {
                         lastResendReq = now;
@@ -523,10 +523,10 @@ namespace JanTable
         }
 
         // =====================================================================
-        // 進行役
+        // 卓の Owner
         // =====================================================================
 
-        /// <summary>ネットワークのイベント（進行役で動く）: 持っている区切りを全部送り直す（repairDelay に 1 回まで）。</summary>
+        /// <summary>ネットワークのイベント（卓の Owner で動く）: 持っているチャンクを全部送り直す（repairDelay に 1 回まで）。</summary>
         public void NetResendChunks()
         {
             if (!api.IsOwner(this) || !inited) return;
@@ -553,7 +553,7 @@ namespace JanTable
             Debug.Log("[NetTable] 進行役になりました（対局 " + sGameNo + "・列 " + sLogTotal + " 件）");
         }
 
-        /// <summary>始める（進行役）。座っている人が minPlayersToStart 人に足りなければ始めない。</summary>
+        /// <summary>始める（卓の Owner）。座っている人が minPlayersToStart 人に足りなければ始めない。</summary>
         void OwnerStart()
         {
             if (sState == S_Playing) return;
@@ -621,7 +621,7 @@ namespace JanTable
             Send(false);
         }
 
-        /// <summary>「始める」の頼み（startRequest）を見る。新しい頼みで、その対局の後の物なら始める。</summary>
+        /// <summary>「始める」のリクエスト（startRequest）を見る。新しいリクエストで、その対局の後の物なら始める。</summary>
         void CheckStartRequest()
         {
             if (startRequest == null) return;
@@ -629,12 +629,12 @@ namespace JanTable
             if (serial <= sReqHandled) return;
             sReqHandled = serial;
             dirty = true;
-            if (sState == S_Playing || startRequest.GetAfterGame() != sGameNo) return; // 対局中・古い頼み
+            if (sState == S_Playing || startRequest.GetAfterGame() != sGameNo) return; // 対局中・古いリクエスト
             OwnerStart();
         }
 
         /// <summary>
-        /// 席の人を見る（進行役が毎フレーム。OnPlayerLeft の 1 回に頼らない）。
+        /// 席の人を見る（卓の Owner が毎フレーム。OnPlayerLeft の 1 回に頼らない）。
         /// 打っている人が抜けた・立った（standGraceSec を過ぎた）席は、席の人を 0 にする（以後は AutoPlayAbsent が既定の操作で進める）。
         /// 席の人が 0 の席に、ほかの席で打っていない人が座っていれば、その人がその席の続きを打つ。
         /// </summary>
@@ -680,8 +680,8 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 抜けた席（席の人が 0）の番・応答を、時間切れと同じ既定の操作（ツモ切り・鳴かない・上がらない）で進める。
-        /// 番が始まってから absentActionDelay 秒の後に入れる。進行役だけが呼ぶ（列にはふつうの打牌・パスとして入る）。
+        /// 抜けた席（席の人が 0）の手番・応答を、時間切れと同じ既定の操作（ツモ切り・鳴かない・上がらない）で進める。
+        /// 手番が始まってから absentActionDelay 秒の後に入れる。卓の Owner だけが呼ぶ（ログにはふつうの打牌・パスとして入る）。
         /// </summary>
         void AutoPlayAbsent(MjGame g, float now)
         {
@@ -699,7 +699,7 @@ namespace JanTable
             absentKey = -1;
         }
 
-        /// <summary>席の物に書かれた新しい操作を読み、MjGame で検証して列に足す。合わない物も受け取り済みにする（送った人がやり直せる）。</summary>
+        /// <summary>席のオブジェクトに書かれた新しい操作を読み、MjGame で検証してログに足す。合わない物も受け取り済みにする（送った人がやり直せる）。</summary>
         void ReadSeatActions(MjGame g)
         {
             for (int s = 0; s < 4 && s < seats.Length; s++)
@@ -712,7 +712,7 @@ namespace JanTable
                 if (seq <= sSeatSeq[s]) continue;
                 if (st.GetActType() == MjGame.A_Proceed)
                 {
-                    // 「次の局へ」の頼み（キー = 頼んだ人が見た列の件数。局の結果の後に何も積まれていなければ有効）
+                    // 「次の局へ」のリクエスト（キー = リクエストを送った人が見たログの件数。局の結果の後に何も積まれていなければ有効）
                     bool okP = g.phase == MjGame.P_RoundEnd && st.GetActKey() == g.recCount;
                     if (okP) proceedRequested = true;
                     if (okP) statAccepted++; else statRejected++;
@@ -720,7 +720,7 @@ namespace JanTable
                     dirty = true;
                     continue;
                 }
-                // 今の番への操作だけを受け付ける（時間切れの後に遅れて届いた物を、次の番に当てない）
+                // 今の手番への操作だけを受け付ける（時間切れの後に遅れて届いた物を、次の手番に当てない）
                 int curKey = WaitKeyValid(s) ? sWaitKey[s] : -1;
                 bool ok = st.GetActKey() >= 0 && st.GetActKey() == curKey && g.SubmitAction(s, st.GetActType(), st.GetActArg());
                 if (ok) statAccepted++; else statRejected++;
@@ -730,8 +730,8 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 番の時間を見る（進行役だけ）。番の始まり（キーと時刻）は同期するので、進行役が替わっても数え直さず、続きから数える。
-        /// 切れたら MjGame.SubmitDefaultAction（列にはふつうの打牌・パスとして入る）。席の操作はこの前（ReadSeatActions）に読むので、
+        /// 手番の時間を見る（卓の Owner だけ）。手番の始まり（キーと時刻）は同期するので、卓の Owner が替わっても数え直さず、続きから数える。
+        /// 切れたら MjGame.SubmitDefaultAction（ログにはふつうの打牌・パスとして入る）。席の操作はこの前（ReadSeatActions）に読むので、
         /// 同じフレームに両方あれば席の操作が先に入り、時間切れは入らない。
         /// </summary>
         void UpdateTurnTimers(MjGame g)
@@ -741,7 +741,7 @@ namespace JanTable
             int limMs = lim > 0f ? (int)(lim * 1000f) : 0;
             if (limMs != sTimeLimitMs) { sTimeLimitMs = limMs; dirty = true; }
             int now = api.ServerMs();
-            if (g.HasPendingSteps()) return; // 段の途中は誰も待っていない扱いになるので、番のキーを消さずに次のフレームで見る
+            if (g.HasPendingSteps()) return; // 段階の途中は誰も待っていない扱いになるので、手番のキーを消さずに次のフレームで見る
             for (int s = 0; s < 4; s++)
             {
                 bool waiting = sSeatPlayer[s] > 0 && g.IsWaitingFor(s);
@@ -752,7 +752,7 @@ namespace JanTable
                 }
                 if (!WaitKeyValid(s))
                 {
-                    // 番の始まりは、その番を作った操作が全員に配られてから
+                    // 手番の始まりは、その手番を作った操作が全員に配られてから
                     if (sLogTotal < g.recCount) continue;
                     sWaitKey[s] = g.recCount;
                     sWaitSince[s] = now;
@@ -772,7 +772,7 @@ namespace JanTable
             }
         }
 
-        /// <summary>自分の MjGame の rec の新しい分を、同期の列に足す。末尾が埋まったら区切りに移す。</summary>
+        /// <summary>自分の MjGame の rec の新しい分を、同期のログに足す。末尾が埋まったらチャンクに移す。</summary>
         void Publish(MjGame g)
         {
             while (sLogTotal < g.recCount)
@@ -786,7 +786,7 @@ namespace JanTable
                     chunks[k].Write(sGameNo, k, sTail);
                     sChunkCount = k + 1;
                     tailN = 0;
-                    sendNow = true; // 区切りと卓を同じ時に送る
+                    sendNow = true; // チャンクと卓を同じ時に送る
                 }
                 sTail[tailN] = PackRec(sLogTotal);
                 sLogTotal++;

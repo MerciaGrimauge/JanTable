@@ -25,7 +25,7 @@ namespace JanTable
     /// <summary>
     /// 鳴きの可否（ポン・明槓・チー・暗槓・加槓）、喰い替えの禁止、フリテン、立直できる打牌、九種九牌。
     /// counts は手の中の牌（副露を除く）の kind ごとの枚数 int[34]。書き換えない（一時的に足し引きして戻す）。
-    /// ロンは「待ちか（IsWait）＋フリテンでない＋役がある（MjYaku.Evaluate）」を進行側で組み合わせる。
+    /// ロンは「待ちか（IsWait）＋フリテンでない＋役がある（MjYaku.Evaluate）」を対局を進める側で組み合わせる。
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MjCalls : UdonSharpBehaviour
@@ -206,7 +206,7 @@ namespace JanTable
         }
 
         /// <summary>
-        /// 立直の宣言牌にできる kind を riichiDiscards に入れる（ツモ後の counts。門前・点数・残り枚数は進行側で見る）。数を返す。
+        /// 立直の宣言牌にできる kind を riichiDiscards に入れる（ツモ後の counts。門前・点数・残り枚数は対局を進める側で見る）。数を返す。
         /// </summary>
         public int FindRiichiDiscardsWithMelds(int[] counts, int[] meldCounts)
         {
@@ -277,7 +277,7 @@ namespace JanTable
 
         /// <summary>
         /// フリテンか。sameTurnMissed は同巡の見逃し（自分のツモで解ける）、riichiMissed は立直後の見逃し（局の終わりまで）。
-        /// 見逃しの印は進行側が持つ: ロンできた（待ち＋役あり）のにしなかったら立てる。
+        /// 見逃しのフラグは対局を進める側が持つ: ロンできた（待ち＋役あり）のにしなかったら立てる。
         /// </summary>
         public bool IsFuriten(int[] counts, int[] discardKinds, int discardCount, bool sameTurnMissed, bool riichiMissed)
         {
